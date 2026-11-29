@@ -54,9 +54,10 @@ first print's opening was centred on both ports, and stopped a plug's grip at it
 `usb-mockup.png` shows it.
 
 **Rocker.** The window in the right wall is centred on the dial wheel's slot (where its rim comes
-through the CoreInk's side, 13.0 x 2.8 mm; the rim doesn't stand out of it) and 1.5 mm bigger than
-it all round, with a 1.5 mm chamfer round its outside as an even offset, corners too: the window and
-its chamfer are the same distance from the wheel in every direction, and the wall above them is
+through the CoreInk's side, 13.0 x 2.8 mm; the rim doesn't stand out of it): its ends and top are
+1.5 mm off the slot with a 1.5 mm chamfer round the outside as an even offset, and its bottom is the
+CoreInk's own 45-degree slope below the wheel carried on through the wall, so the slope runs on
+unbroken from the CoreInk to the outside. The wall above it is
 whole up to the front. Round the dial the CoreInk's front-right corner is cut back in a channel
 above the wheel; a block on the inside of the right wall fills it, 0.2 mm off the CoreInk, up to the
 CoreInk's front, so the case rests on the CoreInk there and the bezel sits on it. Its underside

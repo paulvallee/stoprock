@@ -102,6 +102,10 @@ ROCKER = dict(cy=dev(y=mid(_ch["wheel_slot_y"])), cz=dev(z=mid(_ch["wheel_slot_z
               t=_ch["wheel_slot_z"][1] - _ch["wheel_slot_z"][0] + 2 * ROCKER_MARGIN,
               r=ROCKER_SLOT_R + ROCKER_MARGIN, chamfer=ROCKER_CHAMFER)
 ROCKER_TOP = _ch["wheel_slot_z"][1] + ROCKER_MARGIN   # in the CoreInk's z: the window's top edge
+# Below the wheel the CoreInk's shell slopes down and out at 45 degrees (in case coordinates the plane
+# x + z = ROCKER_BEVEL, along the whole dial): the window's bottom carries that same plane on through
+# the case's wall, so the slope runs on unbroken from the CoreInk to the outside.
+ROCKER_BEVEL = dev(x=_ch["bevel_x_plus_z"]) + FLOOR
 # Dial fill: round the dial the CoreInk's front-right corner is cut back in a channel above the wheel
 # (coreink.json "dial_channel"), which left the case nothing to rest on there. A block on the tub's
 # right wall fills it, FIT clear of the CoreInk, from the window's top to the CoreInk's front (where
@@ -313,13 +317,20 @@ def tub():
         pts += [(x, y, df["z_top"]), (x, y, df["z_wall"] + (x_wall - x))]
     body += Manifold.hull_points(pts)
 
-    # rocker window in the right wall, and its chamfer: a hull from the window's outline, c in from
-    # the outside, to the outline grown by c at the outside face
+    # rocker window in the right wall: at each depth through the wall the same rounded outline round
+    # the wheel's slot, its bottom edge on the CoreInk's 45-degree slope (x + z = ROCKER_BEVEL), and
+    # over the outer c mm a chamfer opening it out evenly along the dial and at the top
     rk = ROCKER
-    x_in, c = CW - WALL - 0.5, rk["chamfer"]
-    body -= prism_x(rk["cy"], rk["cz"], rk["h"], rk["t"], rk["r"], x_in, CW + 0.5)
-    body -= Manifold.batch_hull([prism_x(rk["cy"], rk["cz"], rk["h"], rk["t"], rk["r"], CW - c - 0.01, CW - c),
-                                 prism_x(rk["cy"], rk["cz"], rk["h"] + 2 * c, rk["t"] + 2 * c, rk["r"] + c, CW, CW + 0.01)])
+    c = rk["chamfer"]
+    top = rk["cz"] + rk["t"] / 2
+
+    def slice_at(x, grow):
+        bottom = ROCKER_BEVEL - x
+        tt = top + grow - bottom
+        return prism_x(rk["cy"], bottom + tt / 2, rk["h"] + 2 * grow, tt, rk["r"] + grow, x - 0.005, x + 0.005)
+    x_in = CW / 2 + CAV_W / 2
+    body -= Manifold.batch_hull([slice_at(x_in - 0.6, 0), slice_at(CW - c, 0)])         # straight through
+    body -= Manifold.batch_hull([slice_at(CW - c - 0.01, 0), slice_at(CW, c), slice_at(CW + 0.5, c + 0.5)])   # chamfer
 
     # USB-C opening, bottom wall
     us = USB

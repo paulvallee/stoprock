@@ -66,12 +66,13 @@ wall_in = case.CW / 2 + case.CAV_W / 2
 zw0 = rk["cz"] - rk["t"] / 2
 a = drawing("Across the dial (y = its middle)", (0, rk["cy"], 0), (0, 1, 0), [0, 2], 34, 47, 3, 23.5, [
     (wall_in - 1.0, df["z_top"] - 1.2, "dial fill: in the CoreInk's channel above the wheel"),
-    (wall_in + 1.5, zw0 + 1.0, f"window: slot + {case.ROCKER_MARGIN:g} mm all round, chamfer {case.ROCKER_CHAMFER:g} mm"),
+    (wall_in + 1.5, zw0 + 1.0, f"window: slot + {case.ROCKER_MARGIN:g} mm at the ends and top, chamfer {case.ROCKER_CHAMFER:g} mm"),
     (wall_in + 1.2, df["z_wall"] + 2.5, "the wall above the window: whole up to the front"),
     (wall_in - 0.6, df["z_wall"] + 0.7, "the fill's 45-degree underside"),
     (wall_in - 0.5, case.dev(z=9.95), "the dial wheel's slot (the wheel isn't in M5Stack's model)"),
     (wall_in - 3.5, df["z_top"] + 1.2, "bezel: now resting on the fill"),
     (wall_in - 5.0, case.dev(z=6.0), "CoreInk"),
+    (wall_in + 1.2, case.ROCKER_BEVEL - (wall_in + 1.2) - 0.3, "window's bottom: the CoreInk's 45-degree slope, carried on"),
 ], "The case's outside to the right; up is the CoreInk's front (and the print direction).")
 zl = (df["z_wall"] + df["z_top"]) / 2 + 1.0
 b = drawing("A print layer through the fill", (0, 0, zl), (0, 0, 1), [0, 1], 34, 47, 24, 53, [
@@ -83,8 +84,8 @@ W = a.width + b.width + 30
 s = Image.new("RGB", (W, max(a.height, b.height) + 140 + 580), BG)
 d = ImageDraw.Draw(s)
 d.text((20, 15), "stoprock case: the rocker window and the dial fill", font=bold, fill=(30, 30, 30))
-d.text((20, 52), "The window is centred on the dial wheel's slot, the same distance from it all round, chamfered evenly, and the wall above "
-       "it is whole; a block fills the CoreInk's", font=reg, fill=(90, 90, 90))
+d.text((20, 52), "The window is centred on the dial wheel's slot: its ends and top 1.5 mm off it and chamfered evenly, its bottom the CoreInk's "
+       "own 45-degree slope carried on; a block fills the CoreInk's", font=reg, fill=(90, 90, 90))
 d.text((20, 80), "cut-back channel above the wheel, so the case rests on the CoreInk there and the bezel has something to sit on.",
        font=reg, fill=(90, 90, 90))
 s.paste(a, (10, 120))
