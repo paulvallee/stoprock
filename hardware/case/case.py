@@ -101,7 +101,7 @@ _port = _b["port_opening"]
 # 6.5 mm; USB_CLEAR more all round. A stadium: half-round ends left and right, straight top and bottom.
 _usb = _b["usb_c"]
 USB_PLUG = (12.35, 6.5)
-USB_CLEAR = 0.25
+USB_CLEAR = 0.5
 USB = dict(cx=dev(x=_usb["centre"][0]), cz=dev(z=_usb["centre"][1]),
            w=USB_PLUG[0] + 2 * USB_CLEAR, t=USB_PLUG[1] + 2 * USB_CLEAR)
 RESET = (dev(x=mid(_k["reset_button"]["x"])), dev(y=mid(_k["reset_button"]["y"])))

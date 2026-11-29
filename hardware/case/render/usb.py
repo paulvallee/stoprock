@@ -54,7 +54,8 @@ def face_on():
     img = Image.fromarray(a).resize((int(len(xs) * 0.05 * S), int(len(zs) * 0.05 * S)), Image.NEAREST)
     d = ImageDraw.Draw(img)
     px = lambda x, z: ((x - x0) * S, (z1 - z) * S)       # noqa: E731
-    for poly, col, w in ((stadium(U["cx"], U["cz"], *case.USB_PLUG), (40, 120, 200), 3),):
+    for poly, col, w in ((stadium(U["cx"], U["cz"], U["w"], U["t"]), (30, 150, 70), 4),
+                         (stadium(U["cx"], U["cz"], *case.USB_PLUG), (40, 120, 200), 3)):
         d.line([px(*p) for p in poly] + [px(*poly[0])], fill=col, width=w)
     old = (case.dev(x=20.125) - 6.25, case.dev(z=7.2) - 5.0, case.dev(x=20.125) + 6.25, case.dev(z=7.2) + 5.0)
     for i in range(0, 200, 2):                           # the printed opening, dashed
@@ -71,9 +72,11 @@ def face_on():
     od = ImageDraw.Draw(out)
     od.text((10, 8), "The bottom, face-on (the front at the top)", font=bold, fill=(30, 30, 30))
     out.paste(img, (10, 50))
-    items = [((240, 239, 234), "the case"), ((60, 63, 68), "the CoreInk's ports, through the opening"),
+    items = [((30, 150, 70), f"the new opening: the grip plus {case.USB_CLEAR:g} mm all round"),
              ((40, 120, 200), f"the largest plug grip the spec allows, {case.USB_PLUG[0]:g} x {case.USB_PLUG[1]:g}"),
-             ((217, 84, 43), "the printed opening (dashed)")]
+             ((217, 84, 43), "the first print's opening (dashed), for comparison"),
+             ((60, 63, 68), "the CoreInk's ports, seen through the new opening"),
+             ((240, 239, 234), "the case")]
     for i, (col, text) in enumerate(items):
         yy = 70 + i * 34
         od.rectangle([img.width + 30, yy, img.width + 52, yy + 18], fill=col, outline=(120, 120, 120))
@@ -125,8 +128,8 @@ s = Image.new("RGB", (W, a.height + b.height + 150), BG)
 d = ImageDraw.Draw(s)
 d.text((20, 15), "stoprock case: the USB-C opening", font=bold, fill=(30, 30, 30))
 d.text((20, 52), f"Centred on the USB-C only, and as big as a USB-C plug's grip may be ({case.USB_PLUG[0]:g} x "
-       f"{case.USB_PLUG[1]:g} mm) plus {case.USB_CLEAR:g} mm all round,", font=reg, fill=(90, 90, 90))
-d.text((20, 80), "so the plug goes all the way in. The printed opening sat over both ports and stopped a plug's grip at its top.",
+       f"{case.USB_PLUG[1]:g} mm) plus {case.USB_CLEAR:g} mm all round (green),", font=reg, fill=(90, 90, 90))
+d.text((20, 80), "so the plug goes all the way in. The first print's opening (dashed) sat over both ports and stopped a plug's grip at its top.",
        font=reg, fill=(90, 90, 90))
 s.paste(a, (20, 120))
 s.paste(b, (20, 120 + a.height + 10))

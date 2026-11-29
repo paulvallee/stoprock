@@ -46,8 +46,8 @@ shows them. (The first print's pads were centred on the whole button opening, th
 2 mm off its key, on a web round the pad; the side one had a ring round it.)
 
 **USB-C.** The opening in the bottom is centred on the USB-C receptacle only, so the case covers
-the Grove port behind it (all but a 1.7 mm strip of its opening, just under the plug), and it is as
-big as the USB-C spec lets a plug's moulded grip be, 12.35 x 6.5 mm, plus 0.25 mm all round: the
+the Grove port behind it (all but a 2 mm strip of its opening, just under the plug), and it is as
+big as the USB-C spec lets a plug's moulded grip be, 12.35 x 6.5 mm, plus 0.5 mm all round: the
 grip goes through the case's wall right up to the CoreInk, so the plug goes all the way in. (The
 first print's opening was centred on both ports, and stopped a plug's grip at its top.)
 `usb-mockup.png` shows it.
