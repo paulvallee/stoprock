@@ -12,6 +12,8 @@ python3 section.py                 # -> ../band-section.png
 python3 buttons.py [strip]         # -> ../button-section[-strip].png (needs model-coreink.stl, M5Stack's enclosure model)
 TUB=strip node shoot.js btn-top    # the views with the strip-style tub (python3 ../case.py strip first)
 python3 mockup.py cuts             # the strip style's cutaway parts; then node shoot.js cut-top cut-power
+python3 sound.py parts             # the sound vent's parts (case.SOUND_VENT on); then TUB=sound node shoot.js vent, node shoot.js cut-sound
+python3 sound.py sheet             # -> ../sound-vent-mockup.png
 python3 mockup.py sheet            # -> ../pyramid-mockup.png (after TUB=strip node shoot.js front btn-top btn-side buttons-in)
 python3 sheets.py                  # -> ../preview.png, ../mount-concept.png
 ```

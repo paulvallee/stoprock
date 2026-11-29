@@ -128,6 +128,16 @@ MOUNT_BACK = 2.0                 # how much thicker the back is (outer back at z
 TUNNEL = dict(cy=DEV_TOP - 16.0, w=21.0, z0=-0.6, z1=1.4)   # across X; 21 x 2 mm opening
 RAILS = None   # was dict(dx=10.5, w=3.0, h=1.2, y0=8.0, y1=CH - 8.0): rails down the back
 
+# Sound: the CoreInk's buzzer beeps out of a grille in the middle of its back, which the case's
+# solid back would muffle, and holes through the back would be blocked by the broom or the chest.
+# So (SOUND_VENT) a shallow pocket in the floor under the grille, open to the CoreInk, leads by a
+# groove along the floor to three slots through the left wall, the side with nothing on it. Where
+# the pocket crosses the strap tunnel it is shallower, to leave 0.5 mm of floor over the tunnel.
+SOUND_VENT = False
+_bz = _k["buzzer_grille"]
+SOUND = dict(cx=dev(x=_bz["centre"][0]), cy=dev(y=_bz["centre"][1]), r=_bz["outer_diameter"] / 2 + 0.5,
+             depth=1.0, over_tunnel=0.6, groove_w=6.0, slots=3, slot_w=1.4, rib=0.9, slot_top=5.0)
+
 # The stoprock wordmark debossed in the back, below the tunnel, mirrored so it reads from behind
 LOGO_BACK = dict(w=34.0, cy=17.0, depth=0.5)
 
@@ -385,6 +395,24 @@ def tub():
 
     # reset pinhole, through the back: skin, tunnel and floor (slide a band or cord aside to use it)
     body -= Manifold.cylinder(FLOOR + MOUNT_BACK + 1, 0.9, circular_segments=SEG).translate((RESET[0], RESET[1], -MOUNT_BACK - 0.5))
+
+    # sound: a pocket under the buzzer, a groove along the floor and slots through the left wall
+    if SOUND_VENT:
+        sd = SOUND
+        top = FLOOR + 0.1
+        tunnel_y0 = TUNNEL["cy"] - TUNNEL["w"] / 2
+        deep = Manifold.cylinder(sd["depth"] + 0.1, sd["r"], circular_segments=SEG).translate((sd["cx"], sd["cy"], FLOOR - sd["depth"]))
+        deep ^= Manifold.cube((CW, tunnel_y0 - 0.5, CT)).translate((0, 0, -1))          # off the tunnel only
+        shallow = Manifold.cylinder(sd["over_tunnel"] + 0.1, sd["r"], circular_segments=SEG).translate((sd["cx"], sd["cy"], FLOOR - sd["over_tunnel"]))
+        gy = min(sd["cy"], tunnel_y0 - 0.5 - sd["groove_w"] / 2)                        # the groove stays off the tunnel
+        groove = Manifold.cube((sd["cx"] - WALL + 0.5, sd["groove_w"], sd["depth"] + 0.1)).translate((WALL - 0.5, gy - sd["groove_w"] / 2, FLOOR - sd["depth"]))
+        body -= deep + shallow + groove
+        n, w, rib = sd["slots"], sd["slot_w"], sd["rib"]
+        span = n * w + (n - 1) * rib
+        for i in range(n):
+            y = gy - span / 2 + w / 2 + i * (w + rib)
+            z0, z1 = FLOOR - sd["depth"], sd["slot_top"]
+            body -= prism_x(y, (z0 + z1) / 2, w, z1 - z0, w / 2 - 0.01, -1.0, WALL + 0.5)
 
     # the wordmark, debossed
     lg = LOGO_BACK
