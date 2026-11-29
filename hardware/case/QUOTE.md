@@ -8,7 +8,7 @@ will likely change once printed.
 
 | File | Part | Size (mm, as oriented in the file) | Volume | Approx. weight (TPU) |
 |---|---|---|---|---|
-| `stoprock-case-tub.stl` | Tub: back and walls, button pads, strap tunnel, logo on the back | 46.5 x 62.5 x 23.0 | 17.2 cm³ | 21 g |
+| `stoprock-case-tub.stl` | Tub: back and walls, button pads, strap tunnel, logo on the back | 46.5 x 62.5 x 23.0 | 17.1 cm³ | 21 g |
 | `stoprock-case-bezel.stl` | Bezel: front frame round the screen, faceted front | 43.3 x 59.3 x 5.1 | 5.1 cm³ | 6 g |
 
 Units are millimetres. Both files are already oriented for printing, each standing on its flat back

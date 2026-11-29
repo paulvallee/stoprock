@@ -65,8 +65,13 @@ _f, _t, _r, _b, _k = CI["front"], CI["top"], CI["right"], CI["bottom"], CI["back
 SCREEN = 30.0                                          # window (the CoreInk's is 28.75 x 28.25)
 SCREEN_CY = dev(y=mid(_f["screen_window"]["y"]))
 
-TOP_BTN = dict(cx=dev(x=mid(_t["button"]["x"])), cz=dev(z=mid(_t["button"]["z"])), w=12.0, t=7.0)
-SIDE_BTN = dict(cy=dev(y=mid(_r["power_button"]["y"])), cz=dev(z=mid(_r["power_button"]["z"])), h=6.5, t=10.0)
+# Buttons: each pad is the exact outline of the part of the CoreInk's key you press, the flush part
+# (not the recessed flexible tongue beside it): a rectangle with its two corners at one end rounded
+# (coreink.json: top "key", right "power_key"). In case coordinates: along the wall (h) and z.
+TOP_KEY = dict(h=[dev(x=v) for v in _t["key"]["x"]], z=[dev(z=v) for v in _t["key"]["z"]],
+               round_end=_t["key"]["rounded_end"], r=_t["key"]["corner_radius"])
+SIDE_KEY = dict(h=[dev(y=v) for v in _r["power_key"]["y"]], z=[dev(z=v) for v in _r["power_key"]["z"]],
+                round_end=_r["power_key"]["rounded_end"], r=_r["power_key"]["corner_radius"])
 # Rocker (dial) cut-out, right side: the CoreInk's dial window plus 0.5 mm at each end and 0.25 mm
 # at the back edge (it runs through to the front face), with a chamfer round the outside so a thumb
 # reaches the dial through the 2.5 mm wall.
@@ -110,6 +115,39 @@ def prism_x(cy, cz, h, t, r, x0, x1):
 def prism_y(cx, cz, w, t, r, y0, y1):
     """Rounded rectangle w x t (X x Z) centred on (cx, cz), from y0 to y1."""
     return Manifold.extrude(rrect(w, t, r), y1 - y0).rotate((-90, 0, 0)).translate((cx, y0, cz))
+
+
+def key_outline(k, grow=0.0):
+    """A key's outline as (h, z) points, counter-clockwise, grown by `grow`: a rectangle along the
+    wall (h) by z, the two corners at its rounded end rounded."""
+    (h0, h1), (z0, z1), r = k["h"], k["z"], k["r"]
+    back = k["round_end"] == "back"          # the back is low z
+    pts = []
+    for (ch, cz), rounded, a0 in (((h0, z0), back, 180), ((h1, z0), back, 270), ((h1, z1), not back, 0), ((h0, z1), not back, 90)):
+        if not rounded:
+            pts.append((ch, cz))
+            continue
+        sh, sz = (1 if ch == h0 else -1), (1 if cz == z0 else -1)
+        for a in np.radians(np.linspace(a0, a0 + 90, 12)):
+            pts.append((ch + sh * r + r * np.cos(a), cz + sz * r + r * np.sin(a)))
+    cs = CrossSection([np.array(pts)])
+    return cs.offset(grow, JoinType.Round, circular_segments=SEG) if grow else cs
+
+
+def key_prism_y(k, grow, y0, y1):
+    """A key's outline (h = x) grown by `grow`, from y0 to y1 (the top wall)."""
+    cs = key_outline(k, grow)
+    # extruded along Z then turned so Z becomes +Y: a 2D (u, v) lands at (u, y, -v)
+    flipped = CrossSection([np.array([(x, -z) for x, z in poly][::-1]) for poly in cs.to_polygons()])
+    return Manifold.extrude(flipped, y1 - y0).rotate((-90, 0, 0)).translate((0, y0, 0))
+
+
+def key_prism_x(k, grow, x0, x1):
+    """A key's outline (h = y) grown by `grow`, from x0 to x1 (the right wall)."""
+    cs = key_outline(k, grow)
+    # extruded along Z then turned so Z becomes +X: a 2D (u, v) lands at (x, v, -u)
+    turned = CrossSection([np.array([(-z, y) for y, z in poly]) for poly in cs.to_polygons()])
+    return Manifold.extrude(turned, x1 - x0).rotate((0, 90, 0)).translate((x0, 0, 0))
 
 
 def ring_z(cx, cy, r_out, r_in, z0, z1):
@@ -173,23 +211,26 @@ def tub():
     g = RABBET + GROOVE
     body -= prism_z(CW / 2, CH / 2, CAV_W + 2 * g, CAV_H + 2 * g, DEV_R + FIT + g, *GROOVE_Z)
 
-    # top button (outside towards +Y)
-    tb = TOP_BTN
+    # top button (outside towards +Y): the pad is the key's own outline, over it
+    tk = TOP_KEY
+    tc = (mid(tk["h"]), mid(tk["z"]))
     face_top = CH / 2 + CAV_H / 2
-    moat, add = pad(lambda a0, a1, grow: prism_y(tb["cx"], tb["cz"], tb["w"] + 2 * grow, tb["t"] + 2 * grow, 1.5 + grow, a0, a1),
-                    +1, lambda a0, a1: Manifold.cylinder(a1 - a0, 1.2, circular_segments=SEG).rotate((-90, 0, 0)).translate((tb["cx"], a0, tb["cz"])),
+    moat, add = pad(lambda a0, a1, grow: key_prism_y(tk, grow, a0, a1),
+                    +1, lambda a0, a1: Manifold.cylinder(a1 - a0, 1.2, circular_segments=SEG).rotate((-90, 0, 0)).translate((tc[0], a0, tc[1])),
                     face_top, +1)
     body = body - moat + add
 
-    # side button (power), right wall (outside towards +X), with a low guard rim round it
-    sb = SIDE_BTN
+    # side button (power), right wall (outside towards +X): the key's own outline again, with a low
+    # guard rim round it
+    sk = SIDE_KEY
+    sc = (mid(sk["h"]), mid(sk["z"]))
     face_right = CW / 2 + CAV_W / 2
-    moat, add = pad(lambda a0, a1, grow: prism_x(sb["cy"], sb["cz"], sb["h"] + 2 * grow, sb["t"] + 2 * grow, 1.5 + grow, a0, a1),
-                    +1, lambda a0, a1: Manifold.cylinder(a1 - a0, 1.2, circular_segments=SEG).rotate((0, 90, 0)).translate((a0, sb["cy"], sb["cz"])),
+    moat, add = pad(lambda a0, a1, grow: key_prism_x(sk, grow, a0, a1),
+                    +1, lambda a0, a1: Manifold.cylinder(a1 - a0, 1.2, circular_segments=SEG).rotate((0, 90, 0)).translate((a0, sc[0], sc[1])),
                     face_right, +1)
     body = body - moat + add
-    rim_out = prism_x(sb["cy"], sb["cz"], sb["h"] + 6.4, sb["t"] + 6.4, 4.7, CW - 0.01, CW + PROUD - 0.3)
-    rim_in = prism_x(sb["cy"], sb["cz"], sb["h"] + 4.4, sb["t"] + 4.4, 3.7, CW - 0.02, CW + PROUD)
+    rim_out = key_prism_x(sk, 3.2, CW - 0.01, CW + PROUD - 0.3)
+    rim_in = key_prism_x(sk, 2.2, CW - 0.02, CW + PROUD)
     body += rim_out - rim_in
 
     # rocker: an open cut-out in the right wall (a soft cover is a later iteration)

@@ -10,6 +10,7 @@ python3 -m http.server 8377 &      # the page loads its modules and the STLs ove
 node shoot.js                      # -> view-*.png (front, bezel, right, exploded, tub, mount, cord, cord-close, broom, broom-side)
 python3 section.py                 # -> ../band-section.png
 python3 sheets.py                  # -> ../preview.png, ../mount-concept.png
+python3 overlay.py                 # -> ../button-overlay.png (needs model-coreink.stl, M5Stack's enclosure model)
 ```
 
 `hardware/case/preview.png` is those five views side by side, with captions.

@@ -10,6 +10,7 @@ groove in the tub's rim. Concept sketch: [`docs/mockups/case-concept.png`](../..
 | `stoprock-case-tub.stl`, `stoprock-case-bezel.stl` | Printable parts, oriented for printing |
 | `preview.png` | Renders of both parts (made with `render/`) |
 | `mount-concept.png` | The same case on a cord lanyard and on a broom (silicone band) |
+| `button-overlay.png` | Each button pad's outline over the CoreInk's key (made by `render/overlay.py`) |
 | `band-section.png` | Section through the tunnel: the band's bonded overlap inside it |
 | `QUOTE.md` | What to send a print shop with the STLs |
 | `stoprock-case-quote.zip` | STLs + preview + QUOTE.md, ready to attach |
@@ -24,6 +25,12 @@ the button nubs and the snap bead.
 
 The concept sketch puts the power button on the left; the drawing shows it on the right, below the
 dial, and the model follows the drawing.
+
+**Buttons.** Each pad is the exact outline of the part of the CoreInk's key you press: the flush
+part, not the recessed flexible tongue beside it (measured from M5Stack's model; `../coreink/`'s
+top "key" and right "power_key"). The top one is rounded at the back, the side one at the front,
+as the keys are. `button-overlay.png` shows each pad's outline over the key. The first print's pads
+were centred on the whole button opening, which put the side one about 2 mm off its key.
 
 **Mount.** One tunnel runs across the back (21 x 2 mm, open at both sides; the TPU stretches for a
 3 mm cord). A lanyard cord through it, its ends meeting at a sliding cord-lock bead above the case,
