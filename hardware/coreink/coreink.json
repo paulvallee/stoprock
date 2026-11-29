@@ -24,6 +24,7 @@
   },
   "right": {
     "dial_window": {"y": [26.75, 45.25], "z": [5.05, 16.0], "centre_y": 36.0, "note": "the 3-way dial (up / press / down); the window runs through to the front face"},
+    "dial_channel": {"x": [37.9, 40.0], "y": [29.5, 42.0], "y_ends": [27.0, 45.0], "z": [11.0, 16.0], "wheel_slot_z": [9.0, 11.0], "note": "round the dial the front-right corner is cut back: a channel from x 37.9 to the side and from the dial wheel's slot (z 9-11) to the front face, straight from y 29.5 to 42, its ends closing at about 45 degrees to y 27 and 45. Below the slot a shallower recess (x 38-39.8) runs down to z 5. From M5Stack's enclosure model"},
     "power_button": {"y": [12.0, 18.25], "z": [3.05, 13.05], "centre": [15.1, 8.05], "note": "the whole opening: the U-shaped slot and the recess round its hinge; the part to press is power_key"},
     "power_key": {"y": [12.8, 17.2], "z": [8.1, 11.85], "rounded_end": "front", "corner_radius": 1.8, "note": "the pressable part of the side (power) button: flush with the side face, its front end rounded, its straight back edge where it meets the recessed flexible tongue (z 3-8, 1 mm below the face; the slot is open at the back). From M5Stack's enclosure model"}
   },

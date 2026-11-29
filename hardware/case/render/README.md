@@ -14,6 +14,7 @@ python3 overlay.py                 # -> ../button-overlay.png (needs model-corei
 python3 mockup.py cuts             # cutaway parts; then node shoot.js btn-top btn-side buttons-in cut-top cut-power
 python3 mockup.py sheet            # -> ../buttons-mockup.png
 python3 usb.py                     # -> ../usb-mockup.png (needs model-coreink.stl)
+python3 dial.py                    # -> ../dial-mockup.png (needs model-coreink.stl; after node shoot.js rocker dial-front)
 ```
 
 `hardware/case/preview.png` is those five views side by side, with captions.

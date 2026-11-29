@@ -88,12 +88,23 @@ TOP_KEY = dict(h=[dev(x=v) for v in _t["key"]["x"]], z=[dev(z=v) for v in _t["ke
                round_end=_t["key"]["rounded_end"], r=_t["key"]["corner_radius"])
 SIDE_KEY = dict(h=[dev(y=v) for v in _r["power_key"]["y"]], z=[dev(z=v) for v in _r["power_key"]["z"]],
                 round_end=_r["power_key"]["rounded_end"], r=_r["power_key"]["corner_radius"])
-# Rocker (dial) cut-out, right side: the CoreInk's dial window plus 0.5 mm at each end and 0.25 mm
-# at the back edge (it runs through to the front face), with a chamfer round the outside so a thumb
-# reaches the dial through the 2.5 mm wall.
+# Rocker (dial) window, right side: the CoreInk's dial window along it, plus 0.5 mm at each end, but
+# only from its back edge (less 0.25 mm) up to just above the dial wheel's slot, so the wall above it
+# stays whole to the front; a ROCKER_CHAMFER all round its outside so a thumb reaches the wheel
+# through the 2.5 mm wall.
 _dial = _r["dial_window"]
-ROCKER = dict(cy=dev(y=mid(_dial["y"])), cz=dev(z=(_dial["z"][0] - 0.25 + _dial["z"][1] + 0.25) / 2),
-              h=_dial["y"][1] - _dial["y"][0] + 1.0, t=_dial["z"][1] - _dial["z"][0] + 0.5, chamfer=1.2)
+_ch = _r["dial_channel"]
+ROCKER_TOP = _ch["wheel_slot_z"][1] + 0.5          # in the CoreInk's z: the window's top edge
+ROCKER_CHAMFER = 1.5
+ROCKER = dict(cy=dev(y=mid(_dial["y"])), cz=dev(z=(_dial["z"][0] - 0.25 + ROCKER_TOP) / 2),
+              h=_dial["y"][1] - _dial["y"][0] + 1.0, t=ROCKER_TOP - (_dial["z"][0] - 0.25), chamfer=ROCKER_CHAMFER)
+# Dial fill: round the dial the CoreInk's front-right corner is cut back in a channel above the wheel
+# (coreink.json "dial_channel"), which left the case nothing to rest on there. A block on the tub's
+# right wall fills it, FIT clear of the CoreInk, from the window's top to the CoreInk's front (where
+# the bezel sits on it). Its underside slopes at 45 degrees from the wall: it prints unsupported, and
+# it eases the CoreInk past it as it goes in (the TPU wall gives, then the block settles in the channel).
+DIAL_FILL = dict(x_in=dev(x=_ch["x"][0] + FIT), y=[dev(y=v) for v in _ch["y"]], y_ends=[dev(y=v) for v in _ch["y_ends"]],
+                 z_wall=dev(z=ROCKER_TOP), z_top=DEV_Z1)
 _port = _b["port_opening"]
 # USB-C opening, bottom: centred on the USB-C receptacle only (the Grove port behind it stays
 # covered), and as big as a USB-C plug's overmould (the moulded grip round the metal plug), so the
@@ -286,7 +297,19 @@ def tub():
         cut, add = button(k, prism)
         body = body - cut + add
 
-    # rocker: an open cut-out in the right wall (a soft cover is a later iteration)
+    # the dial fill, on the inside of the right wall over the window
+    df = DIAL_FILL
+    x_wall = CW / 2 + CAV_W / 2 + 0.05                  # into the wall a little, to join it
+    reach = x_wall - df["x_in"]
+    outline = [(df["x_in"], df["y"][0]), (df["x_in"], df["y"][1]),
+               (x_wall, df["y"][1] + reach), (x_wall, df["y"][0] - reach)]
+    pts = []
+    for x, y in outline:
+        y = min(max(y, df["y_ends"][0]), df["y_ends"][1])
+        pts += [(x, y, df["z_top"]), (x, y, df["z_wall"] + (x_wall - x))]
+    body += Manifold.hull_points(pts)
+
+    # rocker window in the right wall
     rk = ROCKER
     x_in, c = CW - WALL - 0.5, rk["chamfer"]
     body -= prism_x(rk["cy"], rk["cz"], rk["h"], rk["t"], 2.0, x_in, CW + 0.5)
