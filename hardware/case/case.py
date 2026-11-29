@@ -106,13 +106,15 @@ ROCKER_TOP = _ch["wheel_slot_z"][1] + ROCKER_MARGIN   # in the CoreInk's z: the 
 # x + z = ROCKER_BEVEL, along the whole dial): the window's bottom carries that same plane on through
 # the case's wall, so the slope runs on unbroken from the CoreInk to the outside.
 ROCKER_BEVEL = dev(x=_ch["bevel_x_plus_z"]) + FLOOR
-# Dial fill: round the dial the CoreInk's front-right corner is cut back in a channel above the wheel
-# (coreink.json "dial_channel"), which left the case nothing to rest on there. A block on the tub's
-# right wall fills it, FIT clear of the CoreInk, from the window's top to the CoreInk's front (where
-# the bezel sits on it). Its underside slopes at 45 degrees from the wall: it prints unsupported, and
-# it eases the CoreInk past it as it goes in (the TPU wall gives, then the block settles in the channel).
-DIAL_FILL = dict(x_in=dev(x=_ch["x"][0] + FIT), y=[dev(y=v) for v in _ch["y"]], y_ends=[dev(y=v) for v in _ch["y_ends"]],
-                 z_bottom=dev(z=_ch["wheel_slot_z"][1]), z_top=DEV_Z1)
+# Bezel tab: along the dial the bezel, not the tub, forms the top of the rocker opening. The tub's rim
+# there would be a thin flap (the rabbet behind it, the opening below it), so it is cut away and the
+# bezel reaches out to the case's outer face instead, its underside the opening's mirrored 45-degree
+# slope (it prints lying on its back, so that slope builds up from the plate with no support). The
+# bezel is glued in (the snap doesn't hold), so the seams at the tab's ends only need a GAP.
+_ro_y = (dev(y=_ch["wheel_slot_y"][0]), dev(y=_ch["wheel_slot_y"][1]))
+_ro_d = CW - (ROCKER_BEVEL - dev(z=_ch["wheel_slot_z"][0]))   # how far the opening has grown at the outer face
+BEZEL_TAB = dict(x0=CW / 2 + CAV_W / 2 + RABBET - 0.1, y=(_ro_y[0] - _ro_d - 1.0, _ro_y[1] + _ro_d + 1.0), gap=0.1)
+
 _port = _b["port_opening"]
 # USB-C opening, bottom: centred on the USB-C receptacle only (the Grove port behind it stays
 # covered), and as big as a USB-C plug's overmould (the moulded grip round the metal plug), so the
@@ -321,17 +323,15 @@ def tub():
         cut, add = button(k, prism)
         body = body - cut + add
 
-    # the dial fill, on the inside of the right wall over the window
-    df = DIAL_FILL
-    x_wall = CW / 2 + CAV_W / 2 + 0.05                  # into the wall a little, to join it
-    reach = x_wall - df["x_in"]
-    outline = [(df["x_in"], df["y"][0]), (df["x_in"], df["y"][1]),
-               (x_wall, df["y"][1] + reach), (x_wall, df["y"][0] - reach)]
-    pts = []
-    for x, y in outline:
-        y = min(max(y, df["y_ends"][0]), df["y_ends"][1])
-        pts += [(x, y, df["z_top"]), (x, y, df["z_bottom"])]
-    body += Manifold.hull_points(pts)
+    # along the dial the bezel takes over the rim (BEZEL_TAB): the tub's rim is cut away there
+    bt = BEZEL_TAB
+    body -= Manifold.cube((CW + 1 - bt["x0"] + 0.05, bt["y"][1] - bt["y"][0] + 2 * bt["gap"], CT + 1 - DEV_Z1)).translate(
+        (bt["x0"] - 0.05, bt["y"][0] - bt["gap"], DEV_Z1))
+    # and the sliver of wall the mirrored slope would leave under the bezel's edge (it couldn't print)
+    x_in = CW / 2 + CAV_W / 2
+    z_cut = x_in - (ROCKER_BEVEL - 2 * (dev(z=mid(_ch["wheel_slot_z"]))))     # the mirrored slope at the wall's inside
+    body -= Manifold.cube((CW + 1 - x_in + 0.05, bt["y"][1] - bt["y"][0] + 2 * bt["gap"], DEV_Z1 - z_cut + 0.01)).translate(
+        (x_in - 0.05, bt["y"][0] - bt["gap"], z_cut - 0.05))
 
     # rocker opening in the right wall (and the fill): see rocker_opening()
     body -= rocker_opening()
@@ -473,7 +473,9 @@ def bezel():
     plate += facets(w, h)
     plate -= prism_z(CW / 2, SCREEN_CY, SCREEN, SCREEN, 1.5, DEV_Z1 - 1, CT + 5)             # screen window
     # no LED window: the green LED isn't used (the stopwatch icon shows timing in progress)
-    plate -= rocker_opening()                          # where it reaches the bezel's edge
+    bt = BEZEL_TAB                                     # along the dial, out to the case's outer face
+    plate += Manifold.cube((CW - bt["x0"] + 0.1, bt["y"][1] - bt["y"][0], CT - DEV_Z1)).translate((bt["x0"] - 0.1, bt["y"][0], DEV_Z1))
+    plate -= rocker_opening()                          # the rocker opening's top: its mirrored 45-degree slope
     return plate
 
 

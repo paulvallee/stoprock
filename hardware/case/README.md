@@ -54,14 +54,16 @@ first print's opening was centred on both ports, and stopped a plug's grip at it
 `usb-mockup.png` shows it.
 
 **Rocker.** Round the dial wheel the opening in the right wall copies the CoreInk's own section:
-below the wheel its shell steps in and then slopes down and out at 45 degrees, and the case's wall
-carries that slope straight on to the outside; above the wheel the same section is mirrored, in the
-case's own material (a block in the CoreInk's cut-back channel above the wheel, the wall and the
-bezel's edge), straight out to the case's outside. Along the dial the opening grows the same way,
-so the wheel sits in an opening chamfered equally on all sides: at each depth, the wheel's slot
-(13.0 x 2.8 mm) grown by the same amount all round. Mirrored, the top reaches 0.6 mm from the case's
-front edge at the outside, and the block in the channel is attached only at its top (both under
-review). `dial-mockup.png` shows it.
+below the wheel its shell steps in and then slopes down and out at 45 degrees, and the tub's wall
+carries that slope straight on to the outside; above the wheel the same section is mirrored, straight
+out to the case's outside. Along the dial the opening grows the same way, so the wheel sits in an
+opening chamfered equally on all sides (at each depth, the wheel's 13.0 x 2.8 mm slot grown by the
+same amount all round). Because the wheel sits nearer the front, the mirrored top reaches almost to
+the front edge, where the tub's rim would be a thin flap; so along the dial the bezel takes over: the
+tub's rim is cut away and the bezel reaches out to the case's outer face, its underside the mirrored
+45-degree slope (it prints lying on its back, so the slope builds up from the plate unsupported).
+Above the wheel, the CoreInk's own channel wall forms the mirrored step, under the bezel. The bezel
+is glued in (the snap doesn't hold), so the seams at the tab's ends just have a 0.1 mm gap. `dial-mockup.png` shows it.
 
 **Mount.** One tunnel runs across the back (21 x 2 mm, open at both sides; the TPU stretches for a
 3 mm cord). A lanyard cord through it, its ends meeting at a sliding cord-lock bead above the case,
