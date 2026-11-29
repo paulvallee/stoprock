@@ -36,8 +36,8 @@ if (cut) {
   await add(`model-${view}-face.stl`, mat(0xc9b79c, { roughness: 0.9, side: THREE.DoubleSide }));   // the cut faces
   const side = new THREE.DirectionalLight(0xffffff, 1.6); side.position.set(120, 70, 90); scene.add(side);
 }
-if (view.startsWith('fit') || view === 'dial-front') await add('model-coreink.stl', mat(0xe9e9e4, { roughness: 0.5 }));
-if (!cut && view !== 'tub' && view !== 'buttons-in' && view !== 'dial-front' && view !== 'bezel' && view !== 'mount' && view !== 'back' && !view.startsWith('fit')) {
+if (view.startsWith('fit') || view === 'dial-front' || view.startsWith('side-face')) await add('model-coreink.stl', mat(0xe9e9e4, { roughness: 0.5 }));
+if (!cut && !view.startsWith('side-face') && view !== 'tub' && view !== 'buttons-in' && view !== 'dial-front' && view !== 'bezel' && view !== 'mount' && view !== 'back' && !view.startsWith('fit')) {
   const dz = exploded ? 8 : 0;
   const dev = new THREE.Mesh(new THREE.BoxGeometry(40, 56, 16), mat(0xd6dbe2, { roughness: 0.5 }));   // the CoreInk, a cooler white to tell it apart
   dev.position.set(22.5, 30.5, 10.5 + dz); group.add(dev);
@@ -55,6 +55,10 @@ if (view.startsWith('broom')) {
   await add('model-handle.stl', mat(0xc9a46a, { roughness: 0.55 }));
   await add('model-band.stl', mat(0xd9542b, { roughness: 0.45 }));
 }
+if (view.startsWith('side-face')) {   // an approximate dial wheel: not in M5Stack's model; its rim flush with the side
+  const wheel = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.5, 2.4, 64), mat(0x2b2d31, { roughness: 0.6 }));
+  wheel.rotation.x = Math.PI / 2; wheel.position.set(42.4 - 7.5, 38.4, 12.45); group.add(wheel);
+}
 if (view === 'bezel') group.children[0].visible = false;
 if (view === 'tub' || view === 'buttons-in' || view === 'dial-front') group.children[1].visible = false;
 group.position.set(-22.5, -30.5, -10.5);
@@ -68,6 +72,8 @@ const views = {
   'fit-bottom': [[10, -120, 50], [0, -30, 2]],
   'fit-back': [[-25, 20, -130], [-12, 12, -10]],
   rocker: [[115, 30, 25], [22, 9, 0]],
+  'side-face': [[230, 4, 1.0], [22.5, 4, 1.0]],
+  'side-face-tilt': [[150, -40, 110], [22.5, 7.9, 1.5]],
   'dial-front': [[42, 22, 55], [20, 8, 5]],
   'btn-top': [[45, 75, 55], [6, 32, -2]],
   'btn-side': [[75, 5, 45], [25, -13, 2]],
@@ -86,8 +92,9 @@ const views = {
   'broom-side': [[210, 25, -20], [0, 0, -14]],
 };
 const [pos, look] = views[view] || views.front;
-const cam = new THREE.PerspectiveCamera(30, W / H, 1, 2000);
-if (view.startsWith('top-down')) cam.up.set(0, 0, -1);   // looking down on the top, the front towards you
+const cam = new THREE.PerspectiveCamera(view === 'side-face' ? 13 : (view === 'side-face-tilt' ? 16 : 30), W / H, 1, 2000);
+if (view.startsWith('top-down')) cam.up.set(0, 0, -1);
+if (view.startsWith('side-face')) cam.up.set(0, 0, 1);   // the right side face-on, lying on its back: the front up   // looking down on the top, the front towards you
 cam.position.set(...pos);
 cam.lookAt(...look);
 renderer.render(scene, cam);
