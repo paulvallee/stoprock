@@ -38,12 +38,13 @@ def size(name):
     return f"{e[0]:.1f} x {e[1]:.1f} x {e[2]:.1f} mm, {m.volume / 1000:.1f} cm3"
 
 
-sheet([("front", "Assembled, front"), ("bezel", "Bezel: faceted front"), ("right", "Right side: rocker cut-out, power pad"),
-       ("exploded", "Exploded: tub, CoreInk, bezel"), ("tub", "Tub alone: pocket, USB-C opening, top pad"),
-       ("back", "Back: debossed wordmark, reset pinhole")],
+sheet([("front", "Assembled, front"), ("bezel", "Bezel: faceted front"), ("right", "Right side: rocker cut-out, power button"),
+       ("back", "Back: debossed wordmark, reset pinhole"),
+       ("exploded", "Exploded: tub, CoreInk, bezel"), ("tub", "Tub alone: pocket, USB-C opening"),
+       ("btn-top", "Top button: plunger on its skirt"), ("btn-side", "Power button: plunger on its skirt")],
       "stoprock case: two TPU parts (tub + bezel) for an M5Stack CoreInk",
       f"Tub {size('tub')}   |   Bezel {size('bezel')}   |   TPU 95A   |   white TPU; the blue-grey block is the CoreInk, for context",
-      HERE.parent / "preview.png", 3)
+      HERE.parent / "preview.png", 4)
 sheet([("cord", "Cord lanyard; a sliding bead or knot closes the V"), ("cord-close", "Close-up: the cord entering the tunnel at the side"),
        ("broom", "Silicone band round a broom handle"), ("broom-side", "The same, from the side")],
       "stoprock case: cord lanyard and silicone broom band",

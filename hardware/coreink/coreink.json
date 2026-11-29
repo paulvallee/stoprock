@@ -18,11 +18,13 @@
   "top": {
     "recessed_panel": {"x": [9.5, 30.75], "z": [2.8, 15.4], "note": "a panel set slightly below the top face across most of the width"},
     "button": {"x": [23.1, 29.0], "z": [3.2, 8.7], "centre": [26.05, 5.95], "note": "the top button's key, flush with the top face; M5Stack's drawing gives 7.4 wide, 22.3-29.7 from the left, including its surround"},
+    "key": {"x": [23.1, 28.9], "z": [3.3, 8.05], "rounded_end": "back", "corner_radius": 1.9, "note": "the pressable part of the top button: flush with the top face, its two back corners rounded, its straight front edge where it meets the recessed flexible tongue (z 9-11.5, 1 mm below the face; the U-shaped slot round both is open at the front). From M5Stack's enclosure model"},
     "rear_recess": {"x": [9.0, 31.25], "y": [47.5, 55.5], "note": "an opening in the back face at the top, behind the panel (expansion connector)"}
   },
   "right": {
     "dial_window": {"y": [26.75, 45.25], "z": [5.05, 16.0], "centre_y": 36.0, "note": "the 3-way dial (up / press / down); the window runs through to the front face"},
-    "power_button": {"y": [12.0, 18.25], "z": [3.05, 13.05], "centre": [15.1, 8.05], "note": "oval, wider front-to-back than tall"}
+    "power_button": {"y": [12.0, 18.25], "z": [3.05, 13.05], "centre": [15.1, 8.05], "note": "the whole opening: the U-shaped slot and the recess round its hinge; the part to press is power_key"},
+    "power_key": {"y": [12.8, 17.2], "z": [8.1, 11.85], "rounded_end": "front", "corner_radius": 1.8, "note": "the pressable part of the side (power) button: flush with the side face, its front end rounded, its straight back edge where it meets the recessed flexible tongue (z 3-8, 1 mm below the face; the slot is open at the back). From M5Stack's enclosure model"}
   },
   "left": {
     "openings": [],

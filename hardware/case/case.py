@@ -55,18 +55,33 @@ GROOVE = 0.4         # snap groove in the rim (the bezel's bead clicks into it)
 GROOVE_Z = (DEV_Z1 + 0.9, DEV_Z1 + 1.7)
 BEAD = 0.35          # the bezel's bead, a little smaller than the groove
 
-WEB = 0.8            # flexible web each button pad sits on
-MOAT = 1.0           # gap round a pad that frees it from the wall
-PROUD = 1.5          # how far pads stand out
-NUB = 0.15           # how far a pad's inner nub reaches into the 0.2 mm fit gap (tune by test print)
+# Buttons: over each of the CoreInk's two keys, a tall plunger on a thin elastic skirt. The plunger
+# runs through the wall and stands PLUNGER_PROUD out of it; a groove cut from the outside and one cut
+# from the inside leave only a SKIRT_T membrane, in the middle of the wall, holding it. On its inside
+# face a BUMP, the shape of the key's pressable part, reaches across the fit gap onto the key.
+# Printing: the tub prints on its back, so the plungers stick out sideways. Each plunger's underside
+# is a 45-degree V and every groove roof is at most the groove's depth (about 0.85 mm), so nothing
+# near a skirt needs support (support torn out of a groove would tear the skirt).
+PLUNGER_PROUD = 5.0     # how far a plunger stands out of the wall
+PLUNGER_MARGIN = 0.6    # the plunger's outline beyond the key's, all round
+PLUNGER_CHAMFER = 0.6   # round the plunger's outer end
+SKIRT_W = 2.5           # the skirt's width, plunger to wall
+SKIRT_T = 0.6           # the skirt's thickness (tune by test print: thinner or wider is softer)
+BUMP = 0.3              # how far the bump stands off the plunger's inside face (the fit gap is 0.2)
+BUMP_INSET = FIT        # the bump is this much inside the key's outline, so the fit play can't
+                        # put it on the slot or the recessed tongue
 
 # Openings, from coreink.json: centres and sizes, in case coordinates
 _f, _t, _r, _b, _k = CI["front"], CI["top"], CI["right"], CI["bottom"], CI["back"]
 SCREEN = 30.0                                          # window (the CoreInk's is 28.75 x 28.25)
 SCREEN_CY = dev(y=mid(_f["screen_window"]["y"]))
 
-TOP_BTN = dict(cx=dev(x=mid(_t["button"]["x"])), cz=dev(z=mid(_t["button"]["z"])), w=12.0, t=7.0)
-SIDE_BTN = dict(cy=dev(y=mid(_r["power_button"]["y"])), cz=dev(z=mid(_r["power_button"]["z"])), h=6.5, t=10.0)
+KEYS = {  # wall, the key's pressable outline (from coreink.json) in case coordinates (along the wall, z)
+    "top": dict(wall="top", h=[dev(x=v) for v in _t["key"]["x"]], z=[dev(z=v) for v in _t["key"]["z"]],
+                round_end=_t["key"]["rounded_end"], r=_t["key"]["corner_radius"]),
+    "power": dict(wall="right", h=[dev(y=v) for v in _r["power_key"]["y"]], z=[dev(z=v) for v in _r["power_key"]["z"]],
+                  round_end=_r["power_key"]["rounded_end"], r=_r["power_key"]["corner_radius"]),
+}
 # Rocker (dial) cut-out, right side: the CoreInk's dial window plus 0.5 mm at each end and 0.25 mm
 # at the back edge (it runs through to the front face), with a chamfer round the outside so a thumb
 # reaches the dial through the 2.5 mm wall.
@@ -118,20 +133,70 @@ def ring_z(cx, cy, r_out, r_in, z0, z1):
     return outer - inner
 
 
-def pad(prism, outward, footprint, inner_face, sign):
-    """A button pad on a wall: frees a footprint of the wall with a moat (leaving a WEB on the
-    inside), stands it PROUD of the outside, and adds a nub on the inside.
-    prism(a0, a1, grow) -> the footprint grown by `grow`, between a0 and a1 along the wall's normal.
-    sign: +1 if the outside is towards larger coordinates."""
-    web_out = inner_face + sign * WEB                    # where the moat stops
-    outside = inner_face + sign * WALL - sign * FIT      # the wall's outer face
-    lo, hi = sorted((web_out, outside + sign * 0.01))
-    moat = prism(lo, hi, MOAT) - prism(lo - 0.1, hi + 0.1, 0)
-    a0, a1 = sorted((outside - sign * 0.01, outside + sign * PROUD))
-    proud = prism(a0, a1, 0)
-    n0, n1 = sorted((inner_face, inner_face - sign * NUB))
-    nub = footprint(n0, n1)
-    return moat, proud + nub
+def key_outline(k, inset=0.0):
+    """A key's pressable outline as (h, z) points, counter-clockwise: a rectangle along the wall (h) by
+    z, its two corners at the rounded end rounded."""
+    (h0, h1), (z0, z1), r = k["h"], k["z"], k["r"]
+    h0, h1, z0, z1, r = h0 + inset, h1 - inset, z0 + inset, z1 - inset, max(r - inset, 0.05)
+    back = k["round_end"] == "back"          # the back is low z
+    corners = [((h0, z0), back, 180), ((h1, z0), back, 270), ((h1, z1), not back, 0), ((h0, z1), not back, 90)]
+    pts = []
+    for (ch, cz), rounded, a0 in corners:
+        if not rounded:
+            pts.append((ch, cz))
+            continue
+        sh, sz = (1 if ch == h0 else -1), (1 if cz == z0 else -1)
+        for a in np.radians(np.linspace(a0, a0 + 90, 12)):
+            pts.append((ch + sh * r + r * np.cos(a), cz + sz * r + r * np.sin(a)))
+    return np.array(pts)
+
+
+def plunger_outline(k):
+    """The plunger's outline as (h, z) points: the key's outline plus PLUNGER_MARGIN, squared off, with
+    a 45-degree V underneath (towards the back, which is down as the tub prints) and small rounds."""
+    key = CrossSection([key_outline(k)]).offset(PLUNGER_MARGIN, JoinType.Round, circular_segments=SEG)
+    pts = np.array([p for poly in key.to_polygons() for p in poly])
+    hc = (k["h"][0] + k["h"][1]) / 2
+    half = (k["h"][1] - k["h"][0]) / 2 + PLUNGER_MARGIN
+    z_top = k["z"][1] + PLUNGER_MARGIN
+    z_tip = min(z - abs(h - hc) for h, z in pts)                  # the V just clears the key's outline
+    return np.array([(hc, z_tip), (hc + half, z_tip + half), (hc + half, z_top), (hc - half, z_top), (hc - half, z_tip + half)])
+
+
+def wall_frame(wall):
+    """For a wall: a function turning (h, z) points into that wall's own 2D coordinates, and a 3 x 4
+    matrix taking that wall's (u, v, w) to case coordinates, w pointing out of the case; plus the
+    wall's inside and outside faces along w."""
+    if wall == "right":     # h is y; (u, v, w) = (y, z, x)
+        return (lambda pts: pts, np.array([[0, 0, 1, 0], [1, 0, 0, 0], [0, 1, 0, 0]], float),
+                CW / 2 + CAV_W / 2, CW)
+    if wall == "top":       # h is x; (u, v, w) = (z, x, y)
+        return (lambda pts: pts[::-1, ::-1], np.array([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0]], float),
+                CH / 2 + CAV_H / 2, CH)
+    raise ValueError(wall)
+
+
+def slab(cs, w0, w1, frame):
+    """A 2D shape in a wall's (u, v), extruded from w0 to w1 along its w, in case coordinates."""
+    return Manifold.extrude(cs, w1 - w0).translate((0, 0, w0)).transform(frame)
+
+
+def button(k):
+    """(cut, add) for one button: the two grooves that free the skirt, and the plunger's proud part
+    and bump. The plunger's part within the wall is the wall itself, left standing inside the grooves."""
+    to_uv, frame, w_in, w_out = wall_frame(k["wall"])
+    cs = lambda pts: CrossSection([to_uv(np.asarray(pts))])                       # noqa: E731
+    plunger = cs(plunger_outline(k)).offset(-0.4, JoinType.Round, circular_segments=SEG).offset(0.4, JoinType.Round, circular_segments=SEG)
+    band = plunger.offset(SKIRT_W, JoinType.Round, circular_segments=SEG) - plunger
+    w_mid = (w_in + w_out) / 2
+    cut = (slab(band, w_mid + SKIRT_T / 2, w_out + 0.5, frame)          # the groove from the outside
+           + slab(band, w_in - 0.5, w_mid - SKIRT_T / 2, frame))        # and from the inside
+    tip = w_out + PLUNGER_PROUD
+    c = PLUNGER_CHAMFER
+    proud = slab(plunger, w_out - 0.01, tip - c, frame) + Manifold.batch_hull(
+        [slab(plunger, tip - c - 0.01, tip - c, frame), slab(plunger.offset(-c, JoinType.Round, circular_segments=SEG), tip - 0.01, tip, frame)])
+    bump = slab(cs(key_outline(k, BUMP_INSET)), w_in - BUMP, w_in + 0.01, frame)
+    return cut, proud + bump
 
 
 # ------------------------------------------------------------------ the logo
@@ -173,24 +238,10 @@ def tub():
     g = RABBET + GROOVE
     body -= prism_z(CW / 2, CH / 2, CAV_W + 2 * g, CAV_H + 2 * g, DEV_R + FIT + g, *GROOVE_Z)
 
-    # top button (outside towards +Y)
-    tb = TOP_BTN
-    face_top = CH / 2 + CAV_H / 2
-    moat, add = pad(lambda a0, a1, grow: prism_y(tb["cx"], tb["cz"], tb["w"] + 2 * grow, tb["t"] + 2 * grow, 1.5 + grow, a0, a1),
-                    +1, lambda a0, a1: Manifold.cylinder(a1 - a0, 1.2, circular_segments=SEG).rotate((-90, 0, 0)).translate((tb["cx"], a0, tb["cz"])),
-                    face_top, +1)
-    body = body - moat + add
-
-    # side button (power), right wall (outside towards +X), with a low guard rim round it
-    sb = SIDE_BTN
-    face_right = CW / 2 + CAV_W / 2
-    moat, add = pad(lambda a0, a1, grow: prism_x(sb["cy"], sb["cz"], sb["h"] + 2 * grow, sb["t"] + 2 * grow, 1.5 + grow, a0, a1),
-                    +1, lambda a0, a1: Manifold.cylinder(a1 - a0, 1.2, circular_segments=SEG).rotate((0, 90, 0)).translate((a0, sb["cy"], sb["cz"])),
-                    face_right, +1)
-    body = body - moat + add
-    rim_out = prism_x(sb["cy"], sb["cz"], sb["h"] + 6.4, sb["t"] + 6.4, 4.7, CW - 0.01, CW + PROUD - 0.3)
-    rim_in = prism_x(sb["cy"], sb["cz"], sb["h"] + 4.4, sb["t"] + 4.4, 3.7, CW - 0.02, CW + PROUD)
-    body += rim_out - rim_in
+    # the two buttons: a plunger on a skirt over each key
+    for k in KEYS.values():
+        cut, add = button(k)
+        body = body - cut + add
 
     # rocker: an open cut-out in the right wall (a soft cover is a later iteration)
     rk = ROCKER

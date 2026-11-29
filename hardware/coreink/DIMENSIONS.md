@@ -43,6 +43,7 @@ a feature at x = 6 is 6 mm from the *right* edge when you look at the back.
 |---|---|---|---|
 | Recessed panel | 9.5-30.75 | 2.8-15.4 | set slightly below the top face |
 | **Top button** | 23.1-29.0 | 3.2-8.7 | centre x 26.05, z 5.95 (nearer the back); its key is flush with the top face. M5Stack's drawing: 7.4 wide including its surround, 22.3-29.7 from the left |
+| **Top key** (the part to press) | 23.1-28.9 | 3.3-8.05 | flush with the top face; its two back corners rounded (R 1.9), its front edge straight where it meets the recessed flexible tongue (z 9-11.5, 1 mm below the face) |
 
 On the back face, behind the panel, there is a recess at x 9-31.25, y 47.5-55.5.
 
@@ -51,7 +52,8 @@ On the back face, behind the panel, there is a recess at x 9-31.25, y 47.5-55.5.
 | Feature | y | z | Notes |
 |---|---|---|---|
 | **Dial window** (3-way: up / press / down) | 26.75-45.25 | 5.05-16.0 | 18.5 long, centre y 36 (20 below the top); runs through to the front face |
-| **Power button** | 12.0-18.25 | 3.05-13.05 | oval, 6.25 tall x 10 front-to-back; centre y 15.1 (15 above the bottom), z 8.05 |
+| **Power button** | 12.0-18.25 | 3.05-13.05 | the whole opening: the U-shaped slot and the recess round its hinge, 6.25 tall x 10 front-to-back; centre y 15.1 (15 above the bottom), z 8.05 |
+| **Power key** (the part to press) | 12.8-17.2 | 8.1-11.85 | flush with the side face; its front end rounded (R 1.8), its back edge straight where it meets the recessed flexible tongue (z 3-8, 1 mm below the face) |
 
 ## Left side
 

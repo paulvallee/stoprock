@@ -1,6 +1,6 @@
 # Case
 
-A two-part white TPU case for the CoreInk (white to match it, as some of it shows through): a **tub** (back and walls, with the button pads, strap tunnel,
+A two-part white TPU case for the CoreInk (white to match it, as some of it shows through): a **tub** (back and walls, with the two buttons, strap tunnel,
 rocker cut-out, USB-C opening and reset pinhole) and a **bezel** (the front frame, with a faceted cut-gem front) that snaps into a
 groove in the tub's rim. Concept sketch: [`docs/mockups/case-concept.png`](../../docs/mockups/case-concept.png).
 
@@ -10,9 +10,10 @@ groove in the tub's rim. Concept sketch: [`docs/mockups/case-concept.png`](../..
 | `stoprock-case-tub.stl`, `stoprock-case-bezel.stl` | Printable parts, oriented for printing |
 | `preview.png` | Renders of both parts (made with `render/`) |
 | `mount-concept.png` | The same case on a cord lanyard and on a broom (silicone band) |
+| `button-section.png` | Sections through the two buttons, over the CoreInk's keys |
 | `band-section.png` | Section through the tunnel: the band's bonded overlap inside it |
 | `QUOTE.md` | What to send a print shop with the STLs |
-| `stoprock-case-quote.zip` | STLs + preview + QUOTE.md, ready to attach |
+| `stoprock-case-quote.zip` | STLs + preview + button sections + QUOTE.md, ready to attach |
 
 The CoreInk's dimensions and the positions of its buttons, dial, ports and reset come from our own
 record, [`../coreink/coreink.json`](../coreink/coreink.json) (readable version:
@@ -20,10 +21,21 @@ record, [`../coreink/coreink.json`](../coreink/coreink.json) (readable version:
 M5Stack's 3D model of the CoreInk's enclosure (not kept here) and agree with M5Stack's dimension
 drawing. Given that model as `render/model-coreink.stl`, the `fit-*` views in `render/` show it in
 the case; it sits with no overlap. The first prints are for fit: expect to tune the 0.2 mm fit gap,
-the button nubs and the snap bead.
+the buttons' skirts and bumps, and the snap bead.
 
 The concept sketch puts the power button on the left; the drawing shows it on the right, below the
 dial, and the model follows the drawing.
+
+**Buttons.** Over each of the CoreInk's two keys (top, and the power key on the right) a plunger runs
+through the wall and stands 5 mm out of it. A groove cut from the outside and one cut from the inside
+leave only a thin skirt (0.6 mm thick, 2.5 mm wide, in the middle of the wall) holding it, so it
+moves freely. On its inside face a 0.3 mm bump in the shape of the key's pressable part (the flush
+part, not the recessed flexible tongue next to it; see `../coreink/DIMENSIONS.md`) reaches across
+the 0.2 mm fit gap onto the key; it is 0.2 mm inside the key's outline so the fit play can't move it
+off. The tub prints on its back, so the plungers stick out sideways: each has a 45-degree V
+underneath (pointing to the back) and the groove roofs are under 1 mm, so nothing near a skirt needs
+support. `button-section.png` shows both. The first version's pads were centred on the whole
+button opening, which put the side pad about 2 mm off the power key.
 
 **Mount.** One tunnel runs across the back (21 x 2 mm, open at both sides; the TPU stretches for a
 3 mm cord). A lanyard cord through it, its ends meeting at a sliding cord-lock bead above the case,

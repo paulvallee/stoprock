@@ -8,11 +8,11 @@ will likely change once printed.
 
 | File | Part | Size (mm, as oriented in the file) | Volume | Approx. weight (TPU) |
 |---|---|---|---|---|
-| `stoprock-case-tub.stl` | Tub: back and walls, button pads, strap tunnel, logo on the back | 46.5 x 62.5 x 23.0 | 17.2 cm³ | 21 g |
+| `stoprock-case-tub.stl` | Tub: back and walls, two buttons, strap tunnel, logo on the back | 50.0 x 66.0 x 23.0 | 17.1 cm³ | 21 g |
 | `stoprock-case-bezel.stl` | Bezel: front frame round the screen, faceted front | 43.3 x 59.3 x 5.1 | 5.1 cm³ | 6 g |
 
 Units are millimetres. Both files are already oriented for printing, each standing on its flat back
-(the bezel's faceted front facing up). `preview.png` shows both parts and how they fit.
+(the bezel's faceted front facing up). `preview.png` shows both parts and how they fit; `button-section.png` shows the buttons in section.
 
 ## Material and finish
 
@@ -25,8 +25,12 @@ Units are millimetres. Both files are already oriented for printing, each standi
 
 ## Features to be aware of
 
-- **Button pads** (top, and right side): each pad sits on a **0.8 mm web**, separated from the wall
-  by a **1.0 mm gap**, so it can be pressed. The webs and gaps need to come out clean (not fused).
+- **Buttons** (top, and right side): each is a plunger standing 5 mm out of the wall, held only by
+  a **0.6 mm skirt** in the middle of the wall: a **2.5 mm groove** cut from the outside and one cut
+  from the inside leave just the skirt. The grooves need to come out clean (not fused), and please
+  **don't put support in them**: tearing it out would tear the skirt. Nothing there should need it:
+  each plunger has a 45-degree V underneath in the print orientation, and the groove roofs overhang
+  less than 1 mm. A 0.3 mm bump on each plunger's inside face needs to stay crisp.
 - **Faceted front**: the bezel's front is made of flat triangular planes at different angles (a
   cut-gem look). The facets are part of the design: please keep their edges crisp.
 - **Snap fit**: the bezel has a 0.35 mm bead round its edge that clicks into a 0.4 mm groove inside
@@ -39,7 +43,7 @@ Units are millimetres. Both files are already oriented for printing, each standi
   Please keep the lettering crisp (a smooth bed or textured sheet are both fine).
 - Openings: a cut-out on the right side (19.5 x 11.5 mm, with a 1.2 mm chamfer round its outer edge), USB-C opening at the bottom (12.5 x 10 mm), and a
   1.8 mm pinhole through the back (it crosses the strap tunnel).
-- Other overhangs are small (pads and rims, up to 1.5 mm).
+- Other overhangs are small (rims, up to 1.5 mm).
 
 ## Quantities to quote
 
@@ -53,5 +57,5 @@ Please include: price per set at each quantity, setup fees, lead time, and shipp
 
 ## Questions welcome
 
-If any feature is too fine for your process (the 0.8 mm webs or the 1.0 mm gaps round the pads,
+If any feature is too fine for your process (the 0.6 mm skirts or the grooves round the plungers,
 most likely), please say what you'd change.
