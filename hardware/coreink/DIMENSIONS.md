@@ -65,6 +65,8 @@ No openings or controls.
 | Feature | x | z | Notes |
 |---|---|---|---|
 | **Port opening** (USB-C and Grove) | 14.0-26.25 | 2.3-12.05 | 12.25 x 9.75, centre x 20.1, z 7.2 |
+| USB-C part | 15.5-24.75 | 8.5-11.9 | towards the front, its front corners rounded; centre x 20.1, z 10.2. The receptacle (8.98 x about 3.3 outside) sits behind it |
+| Grove part | 14.0-26.25 | 2.4-8.4 | behind the USB-C: 12.25 wide from z 4.4 to 8.4, 10.75 wide below |
 
 ## Back
 

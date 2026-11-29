@@ -11,6 +11,7 @@ groove in the tub's rim. Concept sketch: [`docs/mockups/case-concept.png`](../..
 | `preview.png` | Renders of both parts (made with `render/`) |
 | `mount-concept.png` | The same case on a cord lanyard and on a broom (silicone band) |
 | `buttons-mockup.png` | The buttons: views, cutaways and sections (made by `render/mockup.py`) |
+| `usb-mockup.png` | The USB-C opening against the CoreInk's ports (made by `render/usb.py`) |
 | `button-overlay.png` | Each button pad's outline over the CoreInk's key (made by `render/overlay.py`) |
 | `band-section.png` | Section through the tunnel: the band's bonded overlap inside it |
 | `QUOTE.md` | What to send a print shop with the STLs |
@@ -44,11 +45,19 @@ to 0.7 mm. Rough press force at 0.3 mm: about 1.3 N on top, 1 N on the side. `bu
 shows them. (The first print's pads were centred on the whole button opening, the side one about
 2 mm off its key, on a web round the pad; the side one had a ring round it.)
 
+**USB-C.** The opening in the bottom is centred on the USB-C receptacle only, so the case covers
+the Grove port behind it (all but a 1.7 mm strip of its opening, just under the plug), and it is as
+big as the USB-C spec lets a plug's moulded grip be, 12.35 x 6.5 mm, plus 0.25 mm all round: the
+grip goes through the case's wall right up to the CoreInk, so the plug goes all the way in. (The
+first print's opening was centred on both ports, and stopped a plug's grip at its top.)
+`usb-mockup.png` shows it.
+
 **Mount.** One tunnel runs across the back (21 x 2 mm, open at both sides; the TPU stretches for a
 3 mm cord). A lanyard cord through it, its ends meeting at a sliding cord-lock bead above the case,
 hangs the case upright and centred. On a broom, a silicone band (about 20 x 1 mm) goes through the
 tunnel and round the handle, and its ends are overlapped and bonded with a silicone adhesive, the
 overlap lying doubled inside the tunnel; the case and band slide on and off over the top of the
 handle. The back is flat (it's what the tub prints standing on), with the stoprock wordmark
-debossed 0.5 mm below the tunnel. The reset pinhole goes through the back and the tunnel: slide the
-band or cord aside to use it. The mount replaced a corner lanyard loop.
+debossed 0.5 mm below the tunnel. The reset pinhole goes through the back's outer skin into the tunnel only: slide the band or cord
+aside to use it. The floor above the tunnel stays whole (a hole there couldn't be printed), and the
+TPU flexes enough to press the reset through it. The mount replaced a corner lanyard loop.

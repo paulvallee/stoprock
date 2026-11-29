@@ -13,6 +13,7 @@ python3 sheets.py                  # -> ../preview.png, ../mount-concept.png
 python3 overlay.py                 # -> ../button-overlay.png (needs model-coreink.stl, M5Stack's enclosure model)
 python3 mockup.py cuts             # cutaway parts; then node shoot.js btn-top btn-side buttons-in cut-top cut-power
 python3 mockup.py sheet            # -> ../buttons-mockup.png
+python3 usb.py                     # -> ../usb-mockup.png (needs model-coreink.stl)
 ```
 
 `hardware/case/preview.png` is those five views side by side, with captions.

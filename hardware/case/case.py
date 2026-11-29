@@ -95,7 +95,15 @@ _dial = _r["dial_window"]
 ROCKER = dict(cy=dev(y=mid(_dial["y"])), cz=dev(z=(_dial["z"][0] - 0.25 + _dial["z"][1] + 0.25) / 2),
               h=_dial["y"][1] - _dial["y"][0] + 1.0, t=_dial["z"][1] - _dial["z"][0] + 0.5, chamfer=1.2)
 _port = _b["port_opening"]
-USB = dict(cx=dev(x=mid(_port["x"])), cz=dev(z=mid(_port["z"])), w=12.5, t=10.0)   # bottom: 12.25 x 9.75
+# USB-C opening, bottom: centred on the USB-C receptacle only (the Grove port behind it stays
+# covered), and as big as a USB-C plug's overmould (the moulded grip round the metal plug), so the
+# plug goes all the way in through the case's wall. The USB-C spec allows overmoulds up to 12.35 x
+# 6.5 mm; USB_CLEAR more all round. A stadium: half-round ends left and right, straight top and bottom.
+_usb = _b["usb_c"]
+USB_PLUG = (12.35, 6.5)
+USB_CLEAR = 0.25
+USB = dict(cx=dev(x=_usb["centre"][0]), cz=dev(z=_usb["centre"][1]),
+           w=USB_PLUG[0] + 2 * USB_CLEAR, t=USB_PLUG[1] + 2 * USB_CLEAR)
 RESET = (dev(x=mid(_k["reset_button"]["x"])), dev(y=mid(_k["reset_button"]["y"])))
 LOOP = None  # the old corner loop (dict(c=(-1.5, CH + 1.5), r_out=5.75, r_in=2.5, t=3.5)); replaced by the mount
 
@@ -289,7 +297,7 @@ def tub():
 
     # USB-C opening, bottom wall
     us = USB
-    body -= prism_y(us["cx"], us["cz"], us["w"], us["t"], 2.0, -0.5, WALL + 0.5)
+    body -= prism_y(us["cx"], us["cz"], us["w"], us["t"], us["t"] / 2 - 0.01, -0.5, WALL + 0.5)
 
 
     # lanyard loop at the top-left corner (replaced by the back mount)
@@ -308,8 +316,10 @@ def tub():
             body += prism_z(x, (rl["y0"] + rl["y1"]) / 2, rl["w"], rl["y1"] - rl["y0"], rl["w"] / 2 - 0.01,
                             -MOUNT_BACK - rl["h"], -MOUNT_BACK + 0.01)
 
-    # reset pinhole, through the back: skin, tunnel and floor (slide a band or cord aside to use it)
-    body -= Manifold.cylinder(FLOOR + MOUNT_BACK + 1, 0.9, circular_segments=SEG).translate((RESET[0], RESET[1], -MOUNT_BACK - 0.5))
+    # reset pinhole, through the back's outer skin into the strap tunnel only (slide a band or cord
+    # aside to use it): the floor above the tunnel stays whole, as a hole there couldn't be printed,
+    # and the TPU flexes enough to press the reset through it
+    body -= Manifold.cylinder(MOUNT_BACK + TUNNEL["z0"] + 1.0, 0.9, circular_segments=SEG).translate((RESET[0], RESET[1], -MOUNT_BACK - 0.5))
 
     # the wordmark, debossed
     lg = LOGO_BACK
