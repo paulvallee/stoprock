@@ -96,12 +96,24 @@ APEX_W = 4.0            # the pyramid's face to press: this wide
 APEX_DROP = 2.0         # and its top this much below the base's
 BACK_CHAMFER = 0.4      # round the pyramid's base, at the back
 PAD = 0.4               # the key-shaped face inside is this thick before the pyramid widens back
+# The CoreInk's two sound notches sit in its top face just beside the top key, where the case's top
+# wall would seal them. SOUND_SLIT gives them a slit of their own, in line with the top button's
+# bottom slit and like it (45 degrees, rounded ends), with a VENT_BRIDGE of wall between the two so
+# the button's strip stays held at both ends: from outside, one slit with a break, like the break
+# in a phone case's volume-key slit. A shallow pocket behind it joins the notches to it.
+SOUND_SLIT = True
+VENT_MARGIN = 0.5       # the vent slit and its pocket beyond the notches
+VENT_BRIDGE = 1.0       # wall between the vent slit and the button's slit
+VENT_POCKET = 0.8       # the vent pocket's depth
 
 # Openings, from coreink.json: centres and sizes, in case coordinates
 _f, _t, _r, _b, _k = CI["front"], CI["top"], CI["right"], CI["bottom"], CI["back"]
 SCREEN = 30.0                                          # window (the CoreInk's is 28.75 x 28.25)
 SCREEN_CY = dev(y=mid(_f["screen_window"]["y"]))
 
+_sn = _t["sound_notches"]
+SOUND_NOTCHES = dict(x=[dev(x=a) for a in (min(r[0] for r in _sn["x"]), max(r[1] for r in _sn["x"]))],
+                     z=[dev(z=v) for v in _sn["z"]])
 KEYS = {  # wall, the key's pressable outline (from coreink.json) in case coordinates (along the wall, z)
     "top": dict(wall="top", h=[dev(x=v) for v in _t["key"]["x"]], z=[dev(z=v) for v in _t["key"]["z"]],
                 round_end=_t["key"]["rounded_end"], r=_t["key"]["corner_radius"]),
@@ -270,9 +282,9 @@ def strip_button(k):
     e = 0.6                                             # run the cuts past each face
     r2 = np.sqrt(0.5)
 
-    def slit(z_out, sign):
-        """A 45-degree slit with rounded ends: at the outside face its near edge is at z_out; it moves
-        away from the strip (sign: +1 above it, -1 below) by one mm per mm inwards."""
+    def slit(z_out, sign, h0=h0, h1=h1):
+        """A 45-degree slit with rounded ends, from h0 to h1: at the outside face its near edge is at
+        z_out; it moves away from the strip (sign: +1 above it, -1 below) by one mm per mm inwards."""
         gap = SLIT * r2                                 # its width square to its faces
         r = gap / 2
         n = np.array([sign, 1.0]) * r2                  # (z, w): square to its faces, away from the strip
@@ -290,6 +302,18 @@ def strip_button(k):
     pz0, pz1 = zo0 - wall_t - SLIT, zo1 + wall_t + SLIT
     cut += hull([(h, z, w) for h in (h0, h1) for z, w in
                  ((pz0, w_in - e), (pz1, w_in - e), (pz0 + depth, w_in + depth), (pz1 - depth, w_in + depth))])
+    # the sound vent: a slit in line with the bottom one, over the CoreInk's notches, and a shallow
+    # pocket joining the notches to it (its top at 45 degrees)
+    if k["wall"] == "top" and SOUND_SLIT:
+        sn = SOUND_NOTCHES
+        v0, v1 = sn["x"][0] - VENT_MARGIN, sn["x"][1] + VENT_MARGIN
+        if v1 > h0 - VENT_BRIDGE:
+            v0, v1 = v0 - (v1 - (h0 - VENT_BRIDGE)), h0 - VENT_BRIDGE
+        if v1 < h0:          # notches to the left of the button, as on the CoreInk
+            cut += slit(zo0, -1, v0, v1)
+            vz1 = sn["z"][1] + VENT_MARGIN
+            cut += hull([(h, z, w) for h in (v0, v1) for z, w in
+                         ((pz0, w_in - e), (vz1, w_in - e), (pz0 + VENT_POCKET, w_in + VENT_POCKET), (vz1 - VENT_POCKET, w_in + VENT_POCKET))])
     # outside: the stem, flared at its root along the wall (not across, where the slits are)
     sw = STEM_W / 2
     rect = lambda half: [(hc - half, zo0), (hc + half, zo0), (hc + half, zo1), (hc - half, zo1)]   # noqa: E731

@@ -44,6 +44,7 @@ a feature at x = 6 is 6 mm from the *right* edge when you look at the back.
 | Recessed panel | 9.5-30.75 | 2.8-15.4 | set slightly below the top face |
 | **Top button** | 23.1-29.0 | 3.2-8.7 | centre x 26.05, z 5.95 (nearer the back); its key is flush with the top face. M5Stack's drawing: 7.4 wide including its surround, 22.3-29.7 from the left |
 | **Top key** (the part to press) | 23.1-28.9 | 3.3-8.05 | flush with the top face; its two back corners rounded (R 1.9), its front edge straight where it meets the recessed flexible tongue (z 9-11.5, 1 mm below the face) |
+| **Sound notches** (two) | 17.2-17.8 and 20.0-20.8 | 2.8-4.6 | openings right through the top shell beside the button, towards the back: most likely the buzzer's sound port (to confirm by covering them while it beeps) |
 
 On the back face, behind the panel, there is a recess at x 9-31.25, y 47.5-55.5.
 

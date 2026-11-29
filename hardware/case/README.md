@@ -56,6 +56,14 @@ underside is a 45-degree keel (it prints on its back), so nothing needs support.
 at 0.3 mm: about 1.5 N on top, about 3 N on the side (its key is smaller). Not yet the default:
 `BUTTON_STYLE` in `case.py`.
 
+**Sound.** The CoreInk's two little notches in its top face, beside the top key, are most likely its
+buzzer's sound port (to confirm by covering them while it beeps), and the case's top wall would
+seal them. In the strip style (`SOUND_SLIT`) they get a slit of their own in line with the top
+button's bottom slit, with a 1 mm bridge between so the button's strip stays held at both ends:
+from outside, one slit with a break. A shallow pocket inside joins the notches to it.
+`top-vent-mockup.png` shows it. (An earlier idea, a pocket under the grille on the CoreInk's back
+leading to slots in the left wall, is `SOUND_VENT`, off: `sound-vent-mockup.png`.)
+
 **Mount.** One tunnel runs across the back (21 x 2 mm, open at both sides; the TPU stretches for a
 3 mm cord). A lanyard cord through it, its ends meeting at a sliding cord-lock bead above the case,
 hangs the case upright and centred. On a broom, a silicone band (about 20 x 1 mm) goes through the
