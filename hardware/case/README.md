@@ -40,13 +40,16 @@ button opening, which put the side pad about 2 mm off the power key.
 
 **Buttons, strip option** (`python case.py strip` -> `stoprock-case-tub-strip.stl`;
 `button-section-strip.png`). As phone cases do it: no skirt all round, just two slits, one above and
-one below each plunger, so the plunger sits on a 16 mm strip of the wall held at both ends that bends
-like a little beam. The slits run along the print layers, so the strip bends along its printed lines,
-never across them (the skirt can't manage that for both buttons, as they are on walls at right
-angles). They go through the wall at 45 degrees, closing towards the outside: from outside they are
-hairlines you can't see through, they print with a 45-degree roof, and pressing opens them rather
-than closing them. A pocket from the inside thins the strip to 1 mm, and the bump becomes a boss
-from the pocket's floor to the key. Not yet the default: `BUTTON_STYLE` in `case.py`.
+one below each key and no longer than it, so the button is a key-sized strip of the wall (the key
+plus 0.5 mm) held at both ends, bending like a little beam. The slits run along the print layers,
+so the strip bends along its printed lines, never across them (the skirt can't manage that for both
+buttons, as they are on walls at right angles). They go through the wall at 45 degrees, closing
+towards the outside: hairlines you can't see through, a 45-degree roof to print, and pressing opens
+them. A pocket from the inside thins the strip to 0.6 mm. A strip this short only bends if what is
+fixed to it is narrow, so the button is a mushroom: a 1.6 mm stem from the strip's middle carries
+the 5 mm cap 1 mm off the wall (it hides the slits' ends and the top slit), and inside a stem the
+same width carries the key-shaped pad onto the key. Rough press force at 0.3 mm: about 1 N on top,
+about 2.5 N on the side (its key is smaller). Not yet the default: `BUTTON_STYLE` in `case.py`.
 
 **Mount.** One tunnel runs across the back (21 x 2 mm, open at both sides; the TPU stretches for a
 3 mm cord). A lanyard cord through it, its ends meeting at a sliding cord-lock bead above the case,

@@ -72,17 +72,23 @@ BUMP_INSET = FIT        # the bump is this much inside the key's outline, so the
                         # put it on the slot or the recessed tongue
 
 # BUTTON_STYLE "strip" is the other way to free a plunger, as phone cases do it: no skirt all round,
-# just two slits, one above and one below, so the plunger sits on a strip of the wall held at both
-# ends that bends like a little beam. The slits run horizontally (as the tub prints), so the strip
-# bends along its printed lines, never across them. They go through the wall at 45 degrees, closing
-# towards the outside: from outside they are hairlines you can't see through, they print with a 45-
-# degree roof, and pressing opens them rather than closing them. A pocket from the inside thins
-# the strip to STRIP_T; the bump grows into a boss that reaches from the pocket's floor to the key.
+# just two slits, one above and one below, no longer than the key, so the plunger sits on a key-sized
+# strip of the wall held at both ends that bends like a little beam. The slits run horizontally (as
+# the tub prints), so the strip bends along its printed lines, never across them. They go through
+# the wall at 45 degrees, closing towards the outside: hairlines you can't see through from outside,
+# a 45-degree roof to print, and pressing opens them. A pocket from the inside thins the strip to
+# STRIP_T. A strip this short only bends if what is fixed to it is narrow, so the plunger is a
+# mushroom: a STEM_W stem from the strip's middle carries a cap CAP_GAP off the wall, big enough to
+# cover the slits' ends and the top slit (the bottom one stays a hairline: the cap can't hang below
+# its stem without support). Inside, a stem the same width carries the key-shaped pad onto the key.
 BUTTON_STYLE = "skirt"
-STRIP_L = 16.0          # the strip's length, between the slits' ends (longer is softer)
-STRIP_T = 1.0           # the strip's thickness after the pocket (thinner is softer)
+STRIP_MARGIN = 0.5      # the strip beyond the key's outline, along it and across
+STRIP_T = 0.6           # the strip's thickness after the pocket (thinner is softer)
 SLIT = 0.7              # each slit's height (about 0.5 mm square to its 45-degree faces)
-PLUNGER_W = 7.0         # strip style: the plunger's width and height, outside
+STEM_W = 1.6            # the stems, outside and inside (narrower is softer)
+CAP_GAP = 1.0           # the cap's underside off the wall, so the strip can bend under it
+CAP_COVER = 0.5         # the cap beyond the slits
+PAD = 0.6               # the key-shaped pad's thickness, at the end of the inside stem
 
 # Openings, from coreink.json: centres and sizes, in case coordinates
 _f, _t, _r, _b, _k = CI["front"], CI["top"], CI["right"], CI["bottom"], CI["back"]
@@ -212,56 +218,64 @@ def button(k):
     return cut, proud + bump
 
 
-def strip_z(k):
-    """A strip-style button's strip, outside: its bottom and top (z). As tall as the plunger, centred on
-    the key as nearly as the inside allows: the slits widen inwards and must come out between the
-    floor and the bezel's rabbet."""
+def strip_geom(k):
+    """A strip-style button's strip: along the wall (h0, h1) and, at the outside face, up it (z0, z1);
+    the wall's inside and outside faces (w_in, w_out); the pocket's depth. The strip is the key plus
+    STRIP_MARGIN, nudged if need be so the slits, which widen inwards, come out between the floor
+    and the bezel's rabbet."""
     _, _, w_in, w_out = wall_frame(k["wall"])
     wall_t = w_out - w_in
     floor_z, ceil_z = DEV_Z0 + 0.1, DEV_Z1 - 0.2
-    zc = (k["z"][0] + k["z"][1]) / 2
-    zo0 = min(max(zc - PLUNGER_W / 2, floor_z + wall_t + SLIT), ceil_z - wall_t - SLIT - PLUNGER_W)
-    return zo0, zo0 + PLUNGER_W
+    m = STRIP_MARGIN
+    return dict(h0=k["h"][0] - m, h1=k["h"][1] + m,
+                z0=max(k["z"][0] - m, floor_z + wall_t + SLIT), z1=min(k["z"][1] + m, ceil_z - wall_t - SLIT),
+                w_in=w_in, w_out=w_out, depth=wall_t - STRIP_T)
+
+
+def home_plate(hc, half, tip, top):
+    """A home-plate outline as (h, z) points: a 45-degree V from its tip up to full width, then straight up."""
+    return np.array([(hc, tip), (hc + half, tip + half), (hc + half, top), (hc - half, top), (hc - half, tip + half)])
 
 
 def strip_button(k):
-    """(cut, add) for one strip-style button: the two 45-degree slits and the inside pocket, and the
-    plunger and the boss on the key. Points are worked out along the wall (h), up it (z, the print
-    direction) and out of it (w), then turned into case coordinates."""
+    """(cut, add) for one strip-style button: the two 45-degree slits and the inside pocket; the cap
+    on its stem outside, and the pad on its stem inside. Points are worked out along the wall (h), up
+    it (z, the print direction) and out of it (w), then turned into case coordinates."""
     to_uv, frame, w_in, w_out = wall_frame(k["wall"])
     case_pt = ((lambda h, z, w: (h, w, z)) if k["wall"] == "top" else (lambda h, z, w: (w, h, z)))
     hull = lambda pts: Manifold.hull_points([case_pt(*p) for p in pts])           # noqa: E731
-    hc = (k["h"][0] + k["h"][1]) / 2
+    rounded = lambda pts, r=0.4: CrossSection([to_uv(np.asarray(pts))]).offset(-r, JoinType.Round, circular_segments=SEG).offset(r, JoinType.Round, circular_segments=SEG)   # noqa: E731
+    g = strip_geom(k)
+    h0, h1, zo0, zo1, depth = g["h0"], g["h1"], g["z0"], g["z1"], g["depth"]
+    hc = (h0 + h1) / 2
     wall_t = w_out - w_in
-    zo0, zo1 = strip_z(k)
-    h0, h1 = hc - STRIP_L / 2, hc + STRIP_L / 2
     e = 0.6                                             # run the cuts past each face
+
     def slit(z_out, sign):
         """A 45-degree slit: at the outside face its near edge is at z_out; it moves away from the strip
         (sign: +1 above it, -1 below) by one mm per mm inwards."""
         pts = []
         for w in (w_in - e, w_out + e):
             z = z_out + sign * (w_out - w)
-            for dz in (0, SLIT):
-                for h in (h0, h1):
-                    pts.append((h, z + sign * dz, w))
+            pts += [(h, z + sign * dz, w) for dz in (0, SLIT) for h in (h0, h1)]
         return hull(pts)
     cut = slit(zo1, +1) + slit(zo0, -1)
     # the pocket from the inside, its top and bottom at 45 degrees, along the slits
     pz0, pz1 = zo0 - wall_t - SLIT, zo1 + wall_t + SLIT
-    depth = wall_t - STRIP_T
-    pocket = hull([(h, z, w) for h in (h0, h1) for z, w in
-                   ((pz0, w_in - e), (pz1, w_in - e), (pz0 + depth, w_in + depth), (pz1 - depth, w_in + depth))])
-    cut += pocket
-    # the plunger: a home-plate outline (a 45-degree V underneath), PLUNGER_PROUD out of the strip
-    half = PLUNGER_W / 2
-    outline = np.array([(hc, zo0), (hc + half, zo0 + half), (hc + half, zo1), (hc - half, zo1), (hc - half, zo0 + half)])
-    plunger = CrossSection([to_uv(outline)]).offset(-0.4, JoinType.Round, circular_segments=SEG).offset(0.4, JoinType.Round, circular_segments=SEG)
+    cut += hull([(h, z, w) for h in (h0, h1) for z, w in
+                 ((pz0, w_in - e), (pz1, w_in - e), (pz0 + depth, w_in + depth), (pz1 - depth, w_in + depth))])
+    # outside: the stem, and the cap on it (its V's tip at the stem's foot, so it all prints unsupported)
+    stem = slab(rounded([(hc - STEM_W / 2, zo0), (hc + STEM_W / 2, zo0), (hc + STEM_W / 2, zo1), (hc - STEM_W / 2, zo1)], 0.2),
+                w_out - 0.01, w_out + CAP_GAP + 0.01, frame)
+    cap = rounded(home_plate(hc, (h1 - h0) / 2 + CAP_COVER, zo0, zo1 + SLIT + CAP_COVER))
     tip, c = w_out + PLUNGER_PROUD, PLUNGER_CHAMFER
-    proud = slab(plunger, w_out - 0.01, tip - c, frame) + Manifold.batch_hull(
-        [slab(plunger, tip - c - 0.01, tip - c, frame), slab(plunger.offset(-c, JoinType.Round, circular_segments=SEG), tip - 0.01, tip, frame)])
-    boss = slab(CrossSection([to_uv(key_outline(k, BUMP_INSET))]), w_in - BUMP, w_in + depth + 0.01, frame)
-    return cut, proud + boss
+    cap3 = slab(cap, w_out + CAP_GAP, tip - c, frame) + Manifold.batch_hull(
+        [slab(cap, tip - c - 0.01, tip - c, frame), slab(cap.offset(-c, JoinType.Round, circular_segments=SEG), tip - 0.01, tip, frame)])
+    # inside: a stem from the pocket's floor, its foot a 45-degree V, and the key-shaped pad on it
+    kz0, kz1 = k["z"][0] + BUMP_INSET, k["z"][1] - BUMP_INSET
+    istem = slab(rounded(home_plate(hc, STEM_W / 2, kz0 - STEM_W / 2, kz1), 0.2), w_in - BUMP + PAD - 0.01, w_in + depth + 0.01, frame)
+    pad = slab(CrossSection([to_uv(key_outline(k, BUMP_INSET))]), w_in - BUMP, w_in - BUMP + PAD, frame)
+    return cut, stem + cap3 + istem + pad
 
 
 # ------------------------------------------------------------------ the logo

@@ -68,7 +68,7 @@ def section_panel(k, title):
     kz = k["z"]
     d.line([px(w_in - 0.2, kz[0]), px(w_in - 0.2, kz[1])], fill=KEY, width=5)
     bz = (kz[0] + case.BUMP_INSET, kz[1] - case.BUMP_INSET)
-    d.rectangle([px(w_in - case.BUMP, bz[1]), px(w_in + ((w_out - w_in) - case.STRIP_T if STRIP else 0), bz[0])], fill=BUMP)
+    d.rectangle([px(w_in - case.BUMP, bz[1]), px(w_in - case.BUMP + (case.PAD if STRIP else case.BUMP), bz[0])], fill=BUMP)
     # labels: a leader from the feature to the right margin
     ex = px(w1, 0)[0] + 10
 
@@ -80,13 +80,15 @@ def section_panel(k, title):
 
     w_mid = (w_in + w_out) / 2
     if STRIP:
-        zo0, zo1 = case.strip_z(k)
-        depth = (w_out - w_in) - case.STRIP_T
-        label(w_out + case.PLUNGER_PROUD - 0.3, (zo0 + zo1) / 2 + 1.2, f"plunger, {case.PLUNGER_PROUD:g} mm proud")
-        label(w_mid + 0.3, zo1 + (w_out - w_mid - 0.3) + case.SLIT / 2, "slit, 45 degrees, closing outwards")
+        g = case.strip_geom(k)
+        zo0, zo1, depth = g["z0"], g["z1"], g["depth"]
+        label(w_out + case.PLUNGER_PROUD - 0.3, (zo0 + zo1) / 2 + 2.2, f"cap, {case.PLUNGER_PROUD:g} mm proud")
+        label(w_out + case.CAP_GAP / 2, (zo0 + zo1) / 2 - 0.3, f"stem, {case.STEM_W:g} mm wide")
+        label(w_mid + 0.3, zo1 + (w_out - w_mid - 0.3) + case.SLIT / 2, "slit, 45 degrees, under the cap")
         label(w_in + depth + case.STRIP_T / 2, zo1 + 0.4, f"strip, {case.STRIP_T:g} mm thick")
-        label(w_in + 0.25, zo1 + case.STRIP_T + 1.2, "pocket from the inside")
-        label(w_in - case.BUMP / 2, bz[0] + 0.6, f"boss, {case.BUMP:g} mm proud of the wall, on the key")
+        label(w_in + 0.25, zo1 + case.STRIP_T + 1.6, "pocket from the inside")
+        label(w_in + 1.0, bz[1] - 0.6, f"inside stem, {case.STEM_W:g} mm wide")
+        label(w_in - case.BUMP / 2, bz[0] + 0.6, f"pad, {case.BUMP:g} mm proud of the wall, on the key")
         label(w_mid + 0.3, zo0 - (w_out - w_mid - 0.3) - case.SLIT / 2, "slit, 45 degrees")
         tip = zo0
     else:
@@ -98,7 +100,7 @@ def section_panel(k, title):
         label(w_in - case.BUMP / 2, bz[0] + 0.6, f"bump, {case.BUMP:g} mm, on the key")
         tip = min(p[1] for p in case.plunger_outline(k))
     label(w_out + 2.0, tip + 0.15, "tip of the 45-degree V underneath")
-    label(*((w_in - 1.2, kz[0] - 1.0) if STRIP else (w_in - 1.0, kz[1] + 1.5)), "CoreInk")
+    label(*((w_in - 1.2, kz[0] - 2.6) if STRIP else (w_in - 1.0, kz[1] + 1.5)), "CoreInk")
     # print direction
     ax, ay = px(w0 + 0.6, z0 + 1.0)
     d.line([(ax, ay), (ax, ay - 70)], fill=(30, 30, 30), width=3)
@@ -134,11 +136,11 @@ def layer_panel(k, title):
     """A print layer through the strip's middle: the strip is a beam held at both ends, and it bends
     along this layer's lines. Along the wall to the right, the outside up."""
     _, _, w_in, w_out = case.wall_frame(k["wall"])
-    zo0, zo1 = case.strip_z(k)
-    zm = (zo0 + zo1) / 2 + 1.0
-    hc = (k["h"][0] + k["h"][1]) / 2
+    g = case.strip_geom(k)
+    zm = (k["z"][0] + k["z"][1]) / 2 + 0.3
+    hc, L = (g["h0"] + g["h1"]) / 2, g["h1"] - g["h0"]
     axes = [0, 1] if k["wall"] == "top" else [1, 0]          # (h, w)
-    h0, h1 = hc - case.STRIP_L / 2 - 4, hc + case.STRIP_L / 2 + 4
+    h0, h1 = hc - L / 2 - 5, hc + L / 2 + 5
     w0, w1 = w_in - 2.5, w_out + case.PLUNGER_PROUD + 1
     pad = 20
     img = Image.new("RGB", (int((h1 - h0) * S) + 2 * pad, int((w1 - w0) * S) + 2 * pad + 50 + 40), BG)
@@ -151,14 +153,14 @@ def layer_panel(k, title):
     d.rectangle([px(h1, 0)[0], 0, img.width, img.height], fill=BG)
     d.rectangle([0, px(0, w0)[1], img.width, img.height], fill=BG)
     d.text((pad, 10), title, font=bold, fill=(30, 30, 30))
-    for hx in (hc - case.STRIP_L / 2, hc + case.STRIP_L / 2):
+    for hx in (hc - L / 2, hc + L / 2):
         x, y = px(hx, w_out + 0.4)
         d.line([(x, y), (x, y - 40)], fill=(30, 30, 30), width=2)
-    d.text(px(hc - case.STRIP_L / 2 - 3.6, w_out + 2.6), "held here", font=small, fill=(30, 30, 30))
-    d.text(px(hc + case.STRIP_L / 2 + 0.3, w_out + 2.6), "and here", font=small, fill=(30, 30, 30))
-    d.text((pad, img.height - 60), f"A print layer through the strip: {case.STRIP_L:g} mm long, {case.STRIP_T:g} mm thick,",
+    d.text(px(hc - L / 2 - 4.6, w_out + 2.6), "held here", font=small, fill=(30, 30, 30))
+    d.text(px(hc + L / 2 + 0.3, w_out + 2.6), "and here", font=small, fill=(30, 30, 30))
+    d.text((pad, img.height - 60), f"A print layer: the strip, {L:.1f} x {case.STRIP_T:g} mm, is held at both ends;",
            font=small, fill=(90, 90, 90))
-    d.text((pad, img.height - 38), "held at both ends; pressing bends it along the printed lines.", font=small, fill=(90, 90, 90))
+    d.text((pad, img.height - 38), "pressing bends it along the printed lines.", font=small, fill=(90, 90, 90))
     return img
 
 
@@ -174,13 +176,13 @@ sheet = Image.new("RGB", (W, H), BG)
 d = ImageDraw.Draw(sheet)
 if STRIP:
     d.text((20, 15), "stoprock case: the buttons, strip option (as phone cases do it)", font=bold, fill=(30, 30, 30))
-    d.text((20, 50), "Each plunger sits on a strip of the wall freed by two 45-degree slits, one above and one below, "
-           "and held at both ends; its boss (orange) sits on the key (blue).", font=reg, fill=(90, 90, 90))
+    d.text((20, 50), "A key-sized strip of the wall, freed by two 45-degree slits and held at both ends; a cap on a stem outside,"
+           "\nand the pad (orange) on a stem inside, on the key (blue).", font=reg, fill=(90, 90, 90))
 else:
     d.text((20, 15), "stoprock case: the buttons", font=bold, fill=(30, 30, 30))
     d.text((20, 50), "Each plunger is held only by a thin skirt in the middle of the wall (light grey, face on); "
            "its bump (orange) sits inside the key's pressable outline (blue).", font=reg, fill=(90, 90, 90))
-y = 100
+y = 125 if STRIP else 100
 for a, b in (panels[0:2], panels[2:4]):
     sheet.paste(a, (20, y))
     sheet.paste(b, (40 + a.width, y + (a.height - b.height) // 2))
