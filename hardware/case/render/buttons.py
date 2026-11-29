@@ -82,13 +82,13 @@ def section_panel(k, title):
     if STRIP:
         g = case.strip_geom(k)
         zo0, zo1, depth = g["z0"], g["z1"], g["depth"]
-        label(w_out + case.PLUNGER_PROUD - 0.3, (zo0 + zo1) / 2 + 2.2, f"cap, {case.PLUNGER_PROUD:g} mm proud")
-        label(w_out + case.CAP_GAP / 2, (zo0 + zo1) / 2 - 0.3, f"stem, {case.STEM_W:g} mm wide")
-        label(w_mid + 0.3, zo1 + (w_out - w_mid - 0.3) + case.SLIT / 2, "slit, 45 degrees, under the cap")
+        label(w_out + case.PLUNGER_PROUD - 0.3, (zo0 + zo1) / 2 + 2.2, f"pyramid, {case.PLUNGER_PROUD:g} mm proud")
+        label(w_out + case.CAP_GAP / 2, (zo0 + zo1) / 2 - 0.3, f"stem, {case.STEM_W:g} mm, {case.CAP_GAP:g} mm long")
+        label(w_mid + 0.3, zo1 + (w_out - w_mid - 0.3) + case.SLIT / 2, "slit, 45 degrees, under the pyramid")
         label(w_in + depth + case.STRIP_T / 2, zo1 + 0.4, f"strip, {case.STRIP_T:g} mm thick")
         label(w_in + 0.25, zo1 + case.STRIP_T + 1.6, "pocket from the inside")
-        label(w_in + 1.0, bz[1] - 0.6, f"inside stem, {case.STEM_W:g} mm wide")
-        label(w_in - case.BUMP / 2, bz[0] + 0.6, f"pad, {case.BUMP:g} mm proud of the wall, on the key")
+        label(w_in + 1.0, bz[1] - 0.6, "inside pyramid, from the stem to the key")
+        label(w_in - case.BUMP / 2, bz[0] + 0.6, f"key-shaped face, {case.BUMP:g} mm proud of the wall")
         label(w_mid + 0.3, zo0 - (w_out - w_mid - 0.3) - case.SLIT / 2, "slit, 45 degrees")
         tip = zo0
     else:
@@ -176,8 +176,8 @@ sheet = Image.new("RGB", (W, H), BG)
 d = ImageDraw.Draw(sheet)
 if STRIP:
     d.text((20, 15), "stoprock case: the buttons, strip option (as phone cases do it)", font=bold, fill=(30, 30, 30))
-    d.text((20, 50), "A key-sized strip of the wall, freed by two 45-degree slits and held at both ends; a cap on a stem outside,"
-           "\nand the pad (orange) on a stem inside, on the key (blue).", font=reg, fill=(90, 90, 90))
+    d.text((20, 50), "A key-sized strip of the wall, freed by two 45-degree slits and held at both ends; outside, a pyramid on a"
+           "\nnarrow stem; inside, a pyramid from a stem the same width to the key's shape (orange), on the key (blue).", font=reg, fill=(90, 90, 90))
 else:
     d.text((20, 15), "stoprock case: the buttons", font=bold, fill=(30, 30, 30))
     d.text((20, 50), "Each plunger is held only by a thin skirt in the middle of the wall (light grey, face on); "

@@ -11,7 +11,7 @@ groove in the tub's rim. Concept sketch: [`docs/mockups/case-concept.png`](../..
 | `preview.png` | Renders of both parts (made with `render/`) |
 | `mount-concept.png` | The same case on a cord lanyard and on a broom (silicone band) |
 | `button-section.png` | Sections through the two buttons, over the CoreInk's keys |
-| `stoprock-case-tub-strip.stl`, `button-section-strip.png`, `mushroom-mockup.png` | The tub with the strip-style (mushroom) buttons, an option: its sections and a mock-up |
+| `stoprock-case-tub-strip.stl`, `button-section-strip.png`, `pyramid-mockup.png` | The tub with the strip-style (pyramid) buttons, an option: its sections and a mock-up |
 | `band-section.png` | Section through the tunnel: the band's bonded overlap inside it |
 | `QUOTE.md` | What to send a print shop with the STLs |
 | `stoprock-case-quote.zip` | STLs + preview + button sections + QUOTE.md, ready to attach |
@@ -39,17 +39,22 @@ support. `button-section.png` shows both. The first version's pads were centred 
 button opening, which put the side pad about 2 mm off the power key.
 
 **Buttons, strip option** (`python case.py strip` -> `stoprock-case-tub-strip.stl`;
-`button-section-strip.png`). As phone cases do it: no skirt all round, just two slits, one above and
-one below each key and no longer than it, so the button is a key-sized strip of the wall (the key
-plus 0.5 mm) held at both ends, bending like a little beam. The slits run along the print layers,
-so the strip bends along its printed lines, never across them (the skirt can't manage that for both
-buttons, as they are on walls at right angles). They go through the wall at 45 degrees, closing
-towards the outside: hairlines you can't see through, a 45-degree roof to print, and pressing opens
-them. A pocket from the inside thins the strip to 0.6 mm. A strip this short only bends if what is
-fixed to it is narrow, so the button is a mushroom: a 1.6 mm stem from the strip's middle carries
-the 5 mm cap 1 mm off the wall (it hides the slits' ends and the top slit), and inside a stem the
-same width carries the key-shaped pad onto the key. Rough press force at 0.3 mm: about 1 N on top,
-about 2.5 N on the side (its key is smaller). Not yet the default: `BUTTON_STYLE` in `case.py`.
+`button-section-strip.png`, `pyramid-mockup.png`). As phone cases do it: no skirt all round, just two
+slits, one above and one below each key and about as long as it, so the button sits on a key-sized
+strip of the wall (the key plus 1 mm along the wall, 0.5 mm across) held at both ends, bending like
+a little beam. The slits run along the print layers, so the strip bends along its printed lines,
+never across them (the skirt can't manage that for both buttons, as they are on walls at right
+angles). They go through the wall at 45 degrees, closing towards the outside (hairlines you can't
+see through, a 45-degree roof to print, and pressing opens them), and their ends are rounded so a
+tear can't start there. A pocket from the inside thins the strip to 0.7 mm. A strip this short only
+bends if what is fixed to it is narrow, so both sides meet it through a 1.6 mm stem, filleted where
+it joins: outside, a pyramid standing 0.5 mm off the wall (enough for the key's travel, too little
+for grit or a strap), wide enough at its base to hide the slits' ends and the top slit, tapering
+over 5 mm to a 4 mm face over the key, its back edge chamfered so a glove or strap slides over it;
+inside, a pyramid widening from the stem to the key's own shape, 0.3 mm proud of the wall. Its
+underside is a 45-degree keel (it prints on its back), so nothing needs support. Rough press force
+at 0.3 mm: about 1.5 N on top, about 3 N on the side (its key is smaller). Not yet the default:
+`BUTTON_STYLE` in `case.py`.
 
 **Mount.** One tunnel runs across the back (21 x 2 mm, open at both sides; the TPU stretches for a
 3 mm cord). A lanyard cord through it, its ends meeting at a sliding cord-lock bead above the case,

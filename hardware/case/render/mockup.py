@@ -1,6 +1,6 @@
-"""Mock-up of the strip-style (mushroom) buttons: cutaway models through each button for index.html's
+"""Mock-up of the strip-style (pyramid) buttons: cutaway models through each button for index.html's
 cut-* views, then a sheet of views.   python mockup.py cuts   (then TUB=strip node shoot.js ...)
-                                      python mockup.py sheet  -> ../mushroom-mockup.png"""
+                                      python mockup.py sheet  -> ../pyramid-mockup.png"""
 from pathlib import Path
 import sys
 
@@ -52,9 +52,9 @@ def cuts():
 
 
 def sheet():
-    views = [("front-strip", "Assembled"), ("btn-top-strip", "Top button: the cap on its stem"),
-             ("btn-side-strip", "Side (power) button"), ("cut-top", "Top button, cut along a print layer: cap, stems, strip, pad on the key"),
-             ("cut-power", "Side button, cut the same way"), ("buttons-in-strip", "From inside: the pocket, the pad on its stem")]
+    views = [("front-strip", "Assembled"), ("btn-top-strip", "Top button: the pyramid on its stem"),
+             ("btn-side-strip", "Side (power) button"), ("cut-top", "Top button, cut along a print layer: both pyramids, stems, strip"),
+             ("cut-power", "Side button, cut the same way"), ("buttons-in-strip", "From inside: the pocket, the inside pyramid")]
     bold = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 30)
     reg = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 20)
     ims = [Image.open(HERE / f"view-{v}.png").convert("RGB") for v, _ in views]
@@ -62,17 +62,17 @@ def sheet():
     cap, cols = 60, 3
     s = Image.new("RGB", (w * cols, 150 + (h + cap) * 2), (244, 244, 242))
     d = ImageDraw.Draw(s)
-    d.text((30, 25), "stoprock case: mushroom buttons on key-sized strips", font=bold, fill=(30, 30, 30))
+    d.text((30, 25), "stoprock case: pyramid buttons on key-sized strips", font=bold, fill=(30, 30, 30))
     d.text((30, 72), "Each button: a strip of the wall the size of the key, freed by two 45-degree slits and held at both ends; "
-           "a 5 mm cap on a 1.6 mm stem outside,", font=reg, fill=(90, 90, 90))
-    d.text((30, 100), "1 mm off the wall; inside, a key-shaped pad on a stem the same width. "
+           "outside, a pyramid on a 1.6 mm stem,", font=reg, fill=(90, 90, 90))
+    d.text((30, 100), "0.5 mm off the wall, 5 mm proud; inside, a pyramid from a stem the same width to the key's shape. "
            "White TPU; the CoreInk in blue-grey.", font=reg, fill=(90, 90, 90))
     for i, (im, (_, label)) in enumerate(zip(ims, views)):
         x, y = (i % cols) * w, 150 + (i // cols) * (h + cap)
         s.paste(im.resize((w, h), Image.LANCZOS), (x, y))
         d.text((x + w // 2, y + h + 12), label, font=reg, fill=(40, 40, 40), anchor="ma")
-    s.save(HERE.parent / "mushroom-mockup.png")
-    print("wrote mushroom-mockup.png")
+    s.save(HERE.parent / "pyramid-mockup.png")
+    print("wrote pyramid-mockup.png")
 
 
 if __name__ == "__main__":
