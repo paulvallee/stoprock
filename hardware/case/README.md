@@ -53,17 +53,15 @@ grip goes through the case's wall right up to the CoreInk, so the plug goes all 
 first print's opening was centred on both ports, and stopped a plug's grip at its top.)
 `usb-mockup.png` shows it.
 
-**Rocker.** The window in the right wall is centred on the dial wheel's slot (where its rim comes
-through the CoreInk's side, 13.0 x 2.8 mm; the rim doesn't stand out of it): its ends and top are
-1.5 mm off the slot with a 1.5 mm chamfer round the outside as an even offset, and its bottom is the
-CoreInk's own 45-degree slope below the wheel carried on through the wall, so the slope runs on
-unbroken from the CoreInk to the outside. The wall above it is
-whole up to the front. Round the dial the CoreInk's front-right corner is cut back in a channel
-above the wheel; a block on the inside of the right wall fills it, 0.2 mm off the CoreInk, up to the
-CoreInk's front, so the case rests on the CoreInk there and the bezel sits on it. Its underside
-slopes at 45 degrees: it prints unsupported, and it eases the CoreInk past it as it goes in (the
-wall gives about 1.7 mm, for the CoreInk's edge below the wheel). (The first print's window ran to
-the front, leaving a thin strip of wall over an empty channel.) `dial-mockup.png` shows it.
+**Rocker.** Round the dial wheel the opening in the right wall copies the CoreInk's own section:
+below the wheel its shell steps in and then slopes down and out at 45 degrees, and the case's wall
+carries that slope straight on to the outside; above the wheel the same section is mirrored, in the
+case's own material (a block in the CoreInk's cut-back channel above the wheel, the wall and the
+bezel's edge), straight out to the case's outside. Along the dial the opening grows the same way,
+so the wheel sits in an opening chamfered equally on all sides: at each depth, the wheel's slot
+(13.0 x 2.8 mm) grown by the same amount all round. Mirrored, the top reaches 0.6 mm from the case's
+front edge at the outside, and the block in the channel is attached only at its top (both under
+review). `dial-mockup.png` shows it.
 
 **Mount.** One tunnel runs across the back (21 x 2 mm, open at both sides; the TPU stretches for a
 3 mm cord). A lanyard cord through it, its ends meeting at a sliding cord-lock bead above the case,

@@ -112,7 +112,7 @@ ROCKER_BEVEL = dev(x=_ch["bevel_x_plus_z"]) + FLOOR
 # the bezel sits on it). Its underside slopes at 45 degrees from the wall: it prints unsupported, and
 # it eases the CoreInk past it as it goes in (the TPU wall gives, then the block settles in the channel).
 DIAL_FILL = dict(x_in=dev(x=_ch["x"][0] + FIT), y=[dev(y=v) for v in _ch["y"]], y_ends=[dev(y=v) for v in _ch["y_ends"]],
-                 z_wall=dev(z=ROCKER_TOP), z_top=DEV_Z1)
+                 z_bottom=dev(z=_ch["wheel_slot_z"][1]), z_top=DEV_Z1)
 _port = _b["port_opening"]
 # USB-C opening, bottom: centred on the USB-C receptacle only (the Grove port behind it stays
 # covered), and as big as a USB-C plug's overmould (the moulded grip round the metal plug), so the
@@ -261,6 +261,22 @@ def button(k, prism):
     return cut, pusher + cap
 
 
+def rocker_opening():
+    """The opening round the dial wheel, through the tub and the bezel: the CoreInk's own section
+    below the wheel (a vertical face, then a 45-degree slope out to the side, x + z = ROCKER_BEVEL)
+    mirrored above it about the wheel's slot, in our construction, and carried straight on to the
+    case's outside; along the dial it grows the same way, so it is chamfered equally on all sides.
+    At depth x it is the wheel's slot grown by d = x - (ROCKER_BEVEL - slot bottom) all round."""
+    sy, sz = _ch["wheel_slot_y"], _ch["wheel_slot_z"]
+    y0, y1, z0, z1 = dev(y=sy[0]), dev(y=sy[1]), dev(z=sz[0]), dev(z=sz[1])
+    x_ref = ROCKER_BEVEL - z0                         # where the grown outline meets the slot itself
+
+    def slice_at(x):
+        d = x - x_ref
+        return prism_x((y0 + y1) / 2, (z0 + z1) / 2, y1 - y0 + 2 * d, z1 - z0 + 2 * d, ROCKER_SLOT_R + d, x - 0.005, x + 0.005)
+    return Manifold.batch_hull([slice_at(dev(x=_ch["x"][0]) + 0.1), slice_at(CW + 0.5)])
+
+
 # ------------------------------------------------------------------ the logo
 def logo_solid(width):
     """The stoprock wordmark as a solid LOGO_BACK depth thick, centred on the origin in X and Y,
@@ -314,23 +330,11 @@ def tub():
     pts = []
     for x, y in outline:
         y = min(max(y, df["y_ends"][0]), df["y_ends"][1])
-        pts += [(x, y, df["z_top"]), (x, y, df["z_wall"] + (x_wall - x))]
+        pts += [(x, y, df["z_top"]), (x, y, df["z_bottom"])]
     body += Manifold.hull_points(pts)
 
-    # rocker window in the right wall: at each depth through the wall the same rounded outline round
-    # the wheel's slot, its bottom edge on the CoreInk's 45-degree slope (x + z = ROCKER_BEVEL), and
-    # over the outer c mm a chamfer opening it out evenly along the dial and at the top
-    rk = ROCKER
-    c = rk["chamfer"]
-    top = rk["cz"] + rk["t"] / 2
-
-    def slice_at(x, grow):
-        bottom = ROCKER_BEVEL - x
-        tt = top + grow - bottom
-        return prism_x(rk["cy"], bottom + tt / 2, rk["h"] + 2 * grow, tt, rk["r"] + grow, x - 0.005, x + 0.005)
-    x_in = CW / 2 + CAV_W / 2
-    body -= Manifold.batch_hull([slice_at(x_in - 0.6, 0), slice_at(CW - c, 0)])         # straight through
-    body -= Manifold.batch_hull([slice_at(CW - c - 0.01, 0), slice_at(CW, c), slice_at(CW + 0.5, c + 0.5)])   # chamfer
+    # rocker opening in the right wall (and the fill): see rocker_opening()
+    body -= rocker_opening()
 
     # USB-C opening, bottom wall
     us = USB
@@ -469,6 +473,7 @@ def bezel():
     plate += facets(w, h)
     plate -= prism_z(CW / 2, SCREEN_CY, SCREEN, SCREEN, 1.5, DEV_Z1 - 1, CT + 5)             # screen window
     # no LED window: the green LED isn't used (the stopwatch icon shows timing in progress)
+    plate -= rocker_opening()                          # where it reaches the bezel's edge
     return plate
 
 

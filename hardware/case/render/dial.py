@@ -64,17 +64,18 @@ def drawing(title, origin, normal, axes, a0, a1, b0, b1, labels, foot, flip=Fals
 rk, df = case.ROCKER, case.DIAL_FILL
 wall_in = case.CW / 2 + case.CAV_W / 2
 zw0 = rk["cz"] - rk["t"] / 2
+sz = case.CI["right"]["dial_channel"]["wheel_slot_z"]
+zs0, zs1 = case.dev(z=sz[0]), case.dev(z=sz[1])
 a = drawing("Across the dial (y = its middle)", (0, rk["cy"], 0), (0, 1, 0), [0, 2], 34, 47, 3, 23.5, [
-    (wall_in - 1.0, df["z_top"] - 1.2, "dial fill: in the CoreInk's channel above the wheel"),
-    (wall_in + 1.5, zw0 + 1.0, f"window: slot + {case.ROCKER_MARGIN:g} mm at the ends and top, chamfer {case.ROCKER_CHAMFER:g} mm"),
-    (wall_in + 1.2, df["z_wall"] + 2.5, "the wall above the window: whole up to the front"),
-    (wall_in - 0.6, df["z_wall"] + 0.7, "the fill's 45-degree underside"),
-    (wall_in - 0.5, case.dev(z=9.95), "the dial wheel's slot (the wheel isn't in M5Stack's model)"),
-    (wall_in - 3.5, df["z_top"] + 1.2, "bezel: now resting on the fill"),
+    (wall_in - 1.2, df["z_top"] - 0.6, "dial fill: what's left of it above the mirrored slope"),
+    (43.6, 43.6 - 24.6 + 0.9, "top: the CoreInk's section below, mirrored, out to the case"),
+    (45.0 - 0.15, 20.7, "the rim left above it at the outside: 0.6 mm"),
+    (wall_in - 0.5, (zs0 + zs1) / 2, "the dial wheel's slot (the wheel isn't in M5Stack's model)"),
+    (wall_in + 1.2, case.ROCKER_BEVEL - (wall_in + 1.2) - 0.3, "bottom: the CoreInk's 45-degree slope, carried on"),
+    (wall_in - 3.5, df["z_top"] + 1.2, "bezel"),
     (wall_in - 5.0, case.dev(z=6.0), "CoreInk"),
-    (wall_in + 1.2, case.ROCKER_BEVEL - (wall_in + 1.2) - 0.3, "window's bottom: the CoreInk's 45-degree slope, carried on"),
 ], "The case's outside to the right; up is the CoreInk's front (and the print direction).")
-zl = (df["z_wall"] + df["z_top"]) / 2 + 1.0
+zl = df["z_top"] - 0.8
 b = drawing("A print layer through the fill", (0, 0, zl), (0, 0, 1), [0, 1], 34, 47, 24, 53, [
     (wall_in - 1.0, (df["y"][0] + df["y"][1]) / 2, "dial fill, 0.2 mm off the CoreInk's channel"),
     (wall_in + 1.2, (df["y"][0] + df["y"][1]) / 2 + 6, "right wall"),
@@ -84,9 +85,9 @@ W = a.width + b.width + 30
 s = Image.new("RGB", (W, max(a.height, b.height) + 140 + 580), BG)
 d = ImageDraw.Draw(s)
 d.text((20, 15), "stoprock case: the rocker window and the dial fill", font=bold, fill=(30, 30, 30))
-d.text((20, 52), "The window is centred on the dial wheel's slot: its ends and top 1.5 mm off it and chamfered evenly, its bottom the CoreInk's "
-       "own 45-degree slope carried on; a block fills the CoreInk's", font=reg, fill=(90, 90, 90))
-d.text((20, 80), "cut-back channel above the wheel, so the case rests on the CoreInk there and the bezel has something to sit on.",
+d.text((20, 52), "Round the dial wheel: below it the CoreInk's own section, a step and a 45-degree slope carried on through the wall; above it "
+       "the same section mirrored; a block fills the CoreInk's", font=reg, fill=(90, 90, 90))
+d.text((20, 80), "channel above the wheel down to that slope. Along the dial the opening grows the same way: chamfered equally on all sides.",
        font=reg, fill=(90, 90, 90))
 s.paste(a, (10, 120))
 s.paste(b, (20 + a.width, 120))
