@@ -53,7 +53,8 @@ On the back face, behind the panel, there is a recess at x 9-31.25, y 47.5-55.5.
 | Feature | y | z | Notes |
 |---|---|---|---|
 | **Dial window** (3-way: up / press / down) | 26.75-45.25 | 5.05-16.0 | 18.5 long, centre y 36 (20 below the top); runs through to the front face |
-| Dial channel | 29.5-42.0 (ends at 27, 45) | 11.0-16.0 | the front-right corner cut back round the dial, from x 37.9 to the side, from the wheel's slot (z 9-11) to the front face; its ends close at about 45 degrees |
+| Dial wheel's slot | 29.4-42.4 | 8.55-11.35 | where the wheel's rim comes through the side: 13.0 x 2.8, centre y 35.9, z 9.95 |
+| Dial channel | 29.5-42.0 (ends at 27, 45) | 11.35-16.0 | the front-right corner cut back round the dial, from x 37.9 to the side, from the wheel's slot to the front face; its ends close at about 45 degrees |
 | **Power button** | 12.0-18.25 | 3.05-13.05 | the whole opening: the U-shaped slot and the recess round its hinge, 6.25 tall x 10 front-to-back; centre y 15.1 (15 above the bottom), z 8.05 |
 | **Power key** (the part to press) | 12.8-17.2 | 8.1-11.85 | flush with the side face; its front end rounded (R 1.8), its back edge straight where it meets the recessed flexible tongue (z 3-8, 1 mm below the face) |
 

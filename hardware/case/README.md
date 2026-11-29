@@ -53,14 +53,16 @@ grip goes through the case's wall right up to the CoreInk, so the plug goes all 
 first print's opening was centred on both ports, and stopped a plug's grip at its top.)
 `usb-mockup.png` shows it.
 
-**Rocker.** The window in the right wall runs along the dial (its window plus 0.5 mm at each end)
-but only from its back edge to just above the dial wheel's slot, chamfered 1.5 mm all round, so the
-wall above it is whole up to the front. Round the dial the CoreInk's front-right corner is cut back
-in a channel above the wheel; a block on the inside of the right wall fills it, 0.2 mm off the
-CoreInk, up to the CoreInk's front, so the case rests on the CoreInk there and the bezel sits on
-it. Its underside slopes at 45 degrees: it prints unsupported, and it eases the CoreInk past it as
-it goes in (the wall gives about 1.7 mm). (The first print's window ran to the front, leaving a thin
-strip of wall over an empty channel.) `dial-mockup.png` shows it.
+**Rocker.** The window in the right wall is centred on the dial wheel's slot (where its rim comes
+through the CoreInk's side, 13.0 x 2.8 mm; the rim doesn't stand out of it) and 1.5 mm bigger than
+it all round, with a 1.5 mm chamfer round its outside as an even offset, corners too: the window and
+its chamfer are the same distance from the wheel in every direction, and the wall above them is
+whole up to the front. Round the dial the CoreInk's front-right corner is cut back in a channel
+above the wheel; a block on the inside of the right wall fills it, 0.2 mm off the CoreInk, up to the
+CoreInk's front, so the case rests on the CoreInk there and the bezel sits on it. Its underside
+slopes at 45 degrees: it prints unsupported, and it eases the CoreInk past it as it goes in (the
+wall gives about 1.7 mm, for the CoreInk's edge below the wheel). (The first print's window ran to
+the front, leaving a thin strip of wall over an empty channel.) `dial-mockup.png` shows it.
 
 **Mount.** One tunnel runs across the back (21 x 2 mm, open at both sides; the TPU stretches for a
 3 mm cord). A lanyard cord through it, its ends meeting at a sliding cord-lock bead above the case,
