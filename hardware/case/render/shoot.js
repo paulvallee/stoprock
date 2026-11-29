@@ -9,9 +9,10 @@ const { chromium } = require('playwright');
   const views = process.argv.slice(2).length ? process.argv.slice(2)
     : ['front', 'bezel', 'right', 'exploded', 'tub', 'back', 'cord', 'cord-close', 'broom', 'broom-side'];
   for (const v of views) {
-    await page.goto(`http://127.0.0.1:8377/index.html?view=${v}`);
+    const tub = process.env.TUB ? `&tub=model-tub-${process.env.TUB}.stl` : '';
+    await page.goto(`http://127.0.0.1:8377/index.html?view=${v}${tub}`);
     await page.waitForFunction(() => document.title === 'done', null, { timeout: 60000 });
-    await page.screenshot({ path: `view-${v}.png` });
+    await page.screenshot({ path: process.env.TUB ? `view-${v}-${process.env.TUB}.png` : `view-${v}.png` });
   }
   console.log('errors:', JSON.stringify(errs));
   await b.close();

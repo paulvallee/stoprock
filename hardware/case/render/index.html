@@ -27,7 +27,8 @@ const add = async (file, material, offset = [0, 0, 0]) => {
 };
 const group = new THREE.Group(); scene.add(group);
 const exploded = view === 'exploded';
-await add('model-tub.stl', mat(0xf0efe9, { roughness: 0.85 }));   // white TPU
+const params = new URLSearchParams(location.search);
+await add(params.get('tub') || 'model-tub.stl', mat(0xf0efe9, { roughness: 0.85 }));   // white TPU
 await add('model-bezel.stl', mat(0xf0efe9, { roughness: 0.85, flatShading: true }), [0, 0, exploded ? 16 : 0]);
 if (view.startsWith('fit')) await add('model-coreink.stl', mat(0xe9e9e4, { roughness: 0.5 }));
 if (view !== 'tub' && view !== 'buttons-in' && view !== 'bezel' && view !== 'mount' && view !== 'back' && !view.startsWith('fit')) {
@@ -63,6 +64,7 @@ const views = {
   rocker: [[115, 30, 25], [22, 9, 0]],
   'btn-top': [[45, 75, 55], [6, 32, -2]],
   'btn-side': [[75, 5, 45], [25, -13, 2]],
+  'btn-side-close': [[45, -30, 22], [24, -20, 4]],
   'buttons-in': [[-2, -18, 72], [6, 24, -3]],
   cord: [[-80, 95, 360], [0, 60, 0]],
   'cord-close': [[-120, 45, 70], [-18, 12, -2]],

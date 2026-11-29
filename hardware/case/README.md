@@ -11,6 +11,7 @@ groove in the tub's rim. Concept sketch: [`docs/mockups/case-concept.png`](../..
 | `preview.png` | Renders of both parts (made with `render/`) |
 | `mount-concept.png` | The same case on a cord lanyard and on a broom (silicone band) |
 | `button-section.png` | Sections through the two buttons, over the CoreInk's keys |
+| `stoprock-case-tub-strip.stl`, `button-section-strip.png` | The tub with the strip-style buttons (an option), and its sections |
 | `band-section.png` | Section through the tunnel: the band's bonded overlap inside it |
 | `QUOTE.md` | What to send a print shop with the STLs |
 | `stoprock-case-quote.zip` | STLs + preview + button sections + QUOTE.md, ready to attach |
@@ -36,6 +37,16 @@ off. The tub prints on its back, so the plungers stick out sideways: each has a 
 underneath (pointing to the back) and the groove roofs are under 1 mm, so nothing near a skirt needs
 support. `button-section.png` shows both. The first version's pads were centred on the whole
 button opening, which put the side pad about 2 mm off the power key.
+
+**Buttons, strip option** (`python case.py strip` -> `stoprock-case-tub-strip.stl`;
+`button-section-strip.png`). As phone cases do it: no skirt all round, just two slits, one above and
+one below each plunger, so the plunger sits on a 16 mm strip of the wall held at both ends that bends
+like a little beam. The slits run along the print layers, so the strip bends along its printed lines,
+never across them (the skirt can't manage that for both buttons, as they are on walls at right
+angles). They go through the wall at 45 degrees, closing towards the outside: from outside they are
+hairlines you can't see through, they print with a 45-degree roof, and pressing opens them rather
+than closing them. A pocket from the inside thins the strip to 1 mm, and the bump becomes a boss
+from the pocket's floor to the key. Not yet the default: `BUTTON_STYLE` in `case.py`.
 
 **Mount.** One tunnel runs across the back (21 x 2 mm, open at both sides; the TPU stretches for a
 3 mm cord). A lanyard cord through it, its ends meeting at a sliding cord-lock bead above the case,

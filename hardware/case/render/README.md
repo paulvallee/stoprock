@@ -9,7 +9,8 @@ python3 ../case.py                 # also writes model-*.stl here, in model coor
 python3 -m http.server 8377 &      # the page loads its modules and the STLs over http
 node shoot.js                      # -> view-*.png (front, bezel, right, exploded, tub, mount, cord, cord-close, broom, broom-side)
 python3 section.py                 # -> ../band-section.png
-python3 buttons.py                 # -> ../button-section.png (needs model-coreink.stl, M5Stack's enclosure model)
+python3 buttons.py [strip]         # -> ../button-section[-strip].png (needs model-coreink.stl, M5Stack's enclosure model)
+TUB=strip node shoot.js btn-top    # the views with the strip-style tub (python3 ../case.py strip first)
 python3 sheets.py                  # -> ../preview.png, ../mount-concept.png
 ```
 

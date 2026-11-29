@@ -71,6 +71,19 @@ BUMP = 0.3              # how far the bump stands off the plunger's inside face 
 BUMP_INSET = FIT        # the bump is this much inside the key's outline, so the fit play can't
                         # put it on the slot or the recessed tongue
 
+# BUTTON_STYLE "strip" is the other way to free a plunger, as phone cases do it: no skirt all round,
+# just two slits, one above and one below, so the plunger sits on a strip of the wall held at both
+# ends that bends like a little beam. The slits run horizontally (as the tub prints), so the strip
+# bends along its printed lines, never across them. They go through the wall at 45 degrees, closing
+# towards the outside: from outside they are hairlines you can't see through, they print with a 45-
+# degree roof, and pressing opens them rather than closing them. A pocket from the inside thins
+# the strip to STRIP_T; the bump grows into a boss that reaches from the pocket's floor to the key.
+BUTTON_STYLE = "skirt"
+STRIP_L = 16.0          # the strip's length, between the slits' ends (longer is softer)
+STRIP_T = 1.0           # the strip's thickness after the pocket (thinner is softer)
+SLIT = 0.7              # each slit's height (about 0.5 mm square to its 45-degree faces)
+PLUNGER_W = 7.0         # strip style: the plunger's width and height, outside
+
 # Openings, from coreink.json: centres and sizes, in case coordinates
 _f, _t, _r, _b, _k = CI["front"], CI["top"], CI["right"], CI["bottom"], CI["back"]
 SCREEN = 30.0                                          # window (the CoreInk's is 28.75 x 28.25)
@@ -199,6 +212,58 @@ def button(k):
     return cut, proud + bump
 
 
+def strip_z(k):
+    """A strip-style button's strip, outside: its bottom and top (z). As tall as the plunger, centred on
+    the key as nearly as the inside allows: the slits widen inwards and must come out between the
+    floor and the bezel's rabbet."""
+    _, _, w_in, w_out = wall_frame(k["wall"])
+    wall_t = w_out - w_in
+    floor_z, ceil_z = DEV_Z0 + 0.1, DEV_Z1 - 0.2
+    zc = (k["z"][0] + k["z"][1]) / 2
+    zo0 = min(max(zc - PLUNGER_W / 2, floor_z + wall_t + SLIT), ceil_z - wall_t - SLIT - PLUNGER_W)
+    return zo0, zo0 + PLUNGER_W
+
+
+def strip_button(k):
+    """(cut, add) for one strip-style button: the two 45-degree slits and the inside pocket, and the
+    plunger and the boss on the key. Points are worked out along the wall (h), up it (z, the print
+    direction) and out of it (w), then turned into case coordinates."""
+    to_uv, frame, w_in, w_out = wall_frame(k["wall"])
+    case_pt = ((lambda h, z, w: (h, w, z)) if k["wall"] == "top" else (lambda h, z, w: (w, h, z)))
+    hull = lambda pts: Manifold.hull_points([case_pt(*p) for p in pts])           # noqa: E731
+    hc = (k["h"][0] + k["h"][1]) / 2
+    wall_t = w_out - w_in
+    zo0, zo1 = strip_z(k)
+    h0, h1 = hc - STRIP_L / 2, hc + STRIP_L / 2
+    e = 0.6                                             # run the cuts past each face
+    def slit(z_out, sign):
+        """A 45-degree slit: at the outside face its near edge is at z_out; it moves away from the strip
+        (sign: +1 above it, -1 below) by one mm per mm inwards."""
+        pts = []
+        for w in (w_in - e, w_out + e):
+            z = z_out + sign * (w_out - w)
+            for dz in (0, SLIT):
+                for h in (h0, h1):
+                    pts.append((h, z + sign * dz, w))
+        return hull(pts)
+    cut = slit(zo1, +1) + slit(zo0, -1)
+    # the pocket from the inside, its top and bottom at 45 degrees, along the slits
+    pz0, pz1 = zo0 - wall_t - SLIT, zo1 + wall_t + SLIT
+    depth = wall_t - STRIP_T
+    pocket = hull([(h, z, w) for h in (h0, h1) for z, w in
+                   ((pz0, w_in - e), (pz1, w_in - e), (pz0 + depth, w_in + depth), (pz1 - depth, w_in + depth))])
+    cut += pocket
+    # the plunger: a home-plate outline (a 45-degree V underneath), PLUNGER_PROUD out of the strip
+    half = PLUNGER_W / 2
+    outline = np.array([(hc, zo0), (hc + half, zo0 + half), (hc + half, zo1), (hc - half, zo1), (hc - half, zo0 + half)])
+    plunger = CrossSection([to_uv(outline)]).offset(-0.4, JoinType.Round, circular_segments=SEG).offset(0.4, JoinType.Round, circular_segments=SEG)
+    tip, c = w_out + PLUNGER_PROUD, PLUNGER_CHAMFER
+    proud = slab(plunger, w_out - 0.01, tip - c, frame) + Manifold.batch_hull(
+        [slab(plunger, tip - c - 0.01, tip - c, frame), slab(plunger.offset(-c, JoinType.Round, circular_segments=SEG), tip - 0.01, tip, frame)])
+    boss = slab(CrossSection([to_uv(key_outline(k, BUMP_INSET))]), w_in - BUMP, w_in + depth + 0.01, frame)
+    return cut, proud + boss
+
+
 # ------------------------------------------------------------------ the logo
 def logo_solid(width):
     """The stoprock wordmark as a solid LOGO_BACK depth thick, centred on the origin in X and Y,
@@ -240,7 +305,7 @@ def tub():
 
     # the two buttons: a plunger on a skirt over each key
     for k in KEYS.values():
-        cut, add = button(k)
+        cut, add = (strip_button if BUTTON_STYLE == "strip" else button)(k)
         body = body - cut + add
 
     # rocker: an open cut-out in the right wall (a soft cover is a later iteration)
@@ -398,7 +463,7 @@ def to_trimesh(m):
 
 def main():
     t, b = tub(), bezel()
-    parts = {"tub": t, "bezel": b}
+    parts = {"tub": t, "bezel": b} if BUTTON_STYLE == "skirt" else {f"tub-{BUTTON_STYLE}": t}
     stats = {}
     for name, m in parts.items():
         tm = to_trimesh(m)
@@ -419,4 +484,7 @@ def main():
 
 
 if __name__ == "__main__":
+    import sys
+    if len(sys.argv) > 1:               # python case.py strip -> stoprock-case-tub-strip.stl
+        BUTTON_STYLE = sys.argv[1]
     main()
