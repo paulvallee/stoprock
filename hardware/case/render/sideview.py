@@ -41,22 +41,25 @@ def dim(y, za, zb, text, side=1):
     d.text((x + 10 * side, (ya_ + yb_) / 2 - 9), text, font=small, fill=(200, 40, 30), anchor="la" if side > 0 else "ra")
 
 
-d.text((20, 10), "The right side, face-on, as it is now (the case lying on its back, its front up)", font=bold, fill=(30, 30, 30))
+d.text((20, 10), "The right side, face-on (the case lying on its back, its front up)", font=bold, fill=(30, 30, 30))
 rrect(y0 + 0.2, y1 - 0.2, z_back, z_front, 0.3, fill=(214, 214, 210), outline=(120, 120, 120))          # the case's side
 # the opening at the outside face, the CoreInk's slot and the wheel in it
-rrect(sy[0] - d_out, sy[1] + d_out, sz[0] - d_out, sz[1] + d_out, case.ROCKER_SLOT_R + d_out, fill=(120, 124, 130))
-d_in = case.CW / 2 + case.CAV_W / 2 - x_ref
-rrect(sy[0] - d_in, sy[1] + d_in, sz[0] - d_in, sz[1] + d_in, case.ROCKER_SLOT_R + d_in, fill=(150, 154, 160))
+oy0, oy1, oz0, oz1, orr = case.rocker_outline(case.CW)
+rrect(oy0, oy1, oz0, oz1, orr, fill=(120, 124, 130))
+x_in = case.CW / 2 + case.CAV_W / 2
+iy0, iy1, iz0, iz1, irr = case.rocker_outline(x_in)
+d_in = iz1 - sz[1]
+rrect(iy0, iy1, iz0, iz1, irr, fill=(150, 154, 160))
 rrect(sy[0], sy[1], sz[0], sz[1], 0.5, fill=(40, 42, 46))
 # option A, dashed: the top stopped 2 mm short of the front edge
 za = z_front - 2.0
-pts = [px(sy[0] - d_out + 3, za), px(sy[1] + d_out - 3, za)]
+pts = [px(oy0 + 3, za), px(oy1 - 3, za)]
 for i in range(0, 40, 2):
     t0, t1 = i / 40, (i + 1) / 40
     d.line([(pts[0][0] + (pts[1][0] - pts[0][0]) * t0, pts[0][1]), (pts[0][0] + (pts[1][0] - pts[0][0]) * t1, pts[0][1])],
            fill=(30, 120, 200), width=3)
 # dimensions, on the right of the opening
-yd = sy[1] + d_out + 1.2
+yd = oy1 + 1.2
 dim(yd, sz[0] - d_out, sz[0], f"{d_out:.2f} below the wheel")
 dim(yd, sz[1], sz[1] + d_out, f"{d_out:.2f} above the wheel (mirrored)")
 dim(yd + 5.2, sz[1] + d_out, z_front, f"{z_front - sz[1] - d_out:.1f} left to the front edge")
@@ -65,7 +68,7 @@ dim(yd + 5.2, z_back, sz[0] - d_out, f"{sz[0] - d_out - z_back:.1f} to the back"
 lx = 20 + W + 200
 ty = None
 for text, z, col in sorted((("front edge of the case", z_front, (30, 30, 30)),
-                            ("option A: the top stopped 2 mm short (blue dashed)", za, (30, 120, 200)),
+                            ("the bezel forms the top of the opening; 2 mm below its edge (blue dashed)", za, (30, 120, 200)),
                             ("the opening at the case's outside (dark grey)", sz[1] + d_out - 0.5, (30, 30, 30)),
                             ("where it meets the CoreInk (lighter grey)", sz[1] + d_in - 0.5, (30, 30, 30)),
                             ("the wheel's slot (black): the wheel lies along it", (sz[0] + sz[1]) / 2, (30, 30, 30)),

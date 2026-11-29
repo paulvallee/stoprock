@@ -53,7 +53,7 @@ def mid(r):
 RABBET = 1.2         # the tub's rim is cut back this much inside, for the bezel to sit in
 GROOVE = 0.4         # snap groove in the rim (the bezel's bead clicks into it)
 GROOVE_Z = (DEV_Z1 + 0.9, DEV_Z1 + 1.7)
-BEAD = 0.35          # the bezel's bead, a little smaller than the groove
+BEAD = GROOVE        # the bezel's bead fills the groove (the bezel is glued in: no gaps)
 
 # Buttons: over each of the CoreInk's keys a pad, PAD_INSET inside the outline of the key's flush,
 # pressable part all round, standing PAD_PROUD out of the case and reaching PAD_INTO into it (across
@@ -110,10 +110,8 @@ ROCKER_BEVEL = dev(x=_ch["bevel_x_plus_z"]) + FLOOR
 # there would be a thin flap (the rabbet behind it, the opening below it), so it is cut away and the
 # bezel reaches out to the case's outer face instead, its underside the opening's mirrored 45-degree
 # slope (it prints lying on its back, so that slope builds up from the plate with no support). The
-# bezel is glued in (the snap doesn't hold), so the seams at the tab's ends only need a GAP.
-_ro_y = (dev(y=_ch["wheel_slot_y"][0]), dev(y=_ch["wheel_slot_y"][1]))
-_ro_d = CW - (ROCKER_BEVEL - dev(z=_ch["wheel_slot_z"][0]))   # how far the opening has grown at the outer face
-BEZEL_TAB = dict(x0=CW / 2 + CAV_W / 2 + RABBET - 0.1, y=(_ro_y[0] - _ro_d - 1.0, _ro_y[1] + _ro_d + 1.0), gap=0.1)
+# bezel is glued in (the snap doesn't hold), so it meets the tub with no gaps.
+BEZEL_TAB = dict(x0=CW / 2 + CAV_W / 2 + RABBET, gap=0.0)        # its y range: rocker_outline at the outer face
 
 _port = _b["port_opening"]
 # USB-C opening, bottom: centred on the USB-C receptacle only (the Grove port behind it stays
@@ -263,20 +261,34 @@ def button(k, prism):
     return cut, pusher + cap
 
 
-def rocker_opening():
-    """The opening round the dial wheel, through the tub and the bezel: the CoreInk's own section
-    below the wheel (a vertical face, then a 45-degree slope out to the side, x + z = ROCKER_BEVEL)
-    mirrored above it about the wheel's slot, in our construction, and carried straight on to the
-    case's outside; along the dial it grows the same way, so it is chamfered equally on all sides.
-    At depth x it is the wheel's slot grown by d = x - (ROCKER_BEVEL - slot bottom) all round."""
-    sy, sz = _ch["wheel_slot_y"], _ch["wheel_slot_z"]
-    y0, y1, z0, z1 = dev(y=sy[0]), dev(y=sy[1]), dev(z=sz[0]), dev(z=sz[1])
-    x_ref = ROCKER_BEVEL - z0                         # where the grown outline meets the slot itself
+def bezel_tab_y():
+    """The bezel tab's y range: the rocker opening's at the case's outer face, plus 1 mm each end."""
+    y0, y1, _, _, _ = rocker_outline(CW)
+    return y0 - 1.0, y1 + 1.0
 
+
+def rocker_outline(x):
+    """The rocker opening at depth x (case coordinates): (y0, y1, z0, z1, corner radius). Every side
+    carries on the CoreInk's own shell round the wheel's slot: below, its 45-degree slope (x + z =
+    ROCKER_BEVEL); above, the same slope mirrored about the slot; at the ends, its flare along the
+    dial (coreink.json "end_flare" mm along it per mm outwards, from the slot's ends at x 38)."""
+    sy, sz = _ch["wheel_slot_y"], _ch["wheel_slot_z"]
+    x0 = dev(x=_ch["x"][0] + 0.1)                      # the slot's ends are measured here (x 38)
+    k = _ch["end_flare"]
+    zc = dev(z=mid(sz))
+    z0 = ROCKER_BEVEL - x
+    z1 = 2 * zc - z0
+    y0, y1 = dev(y=sy[0]) - k * (x - x0), dev(y=sy[1]) + k * (x - x0)
+    r = min(ROCKER_SLOT_R + (x - x0), (z1 - z0) / 2 - 0.01)
+    return y0, y1, z0, z1, r
+
+
+def rocker_opening():
+    """The opening round the dial wheel, through the tub and the bezel (see rocker_outline)."""
     def slice_at(x):
-        d = x - x_ref
-        return prism_x((y0 + y1) / 2, (z0 + z1) / 2, y1 - y0 + 2 * d, z1 - z0 + 2 * d, ROCKER_SLOT_R + d, x - 0.005, x + 0.005)
-    return Manifold.batch_hull([slice_at(dev(x=_ch["x"][0]) + 0.1), slice_at(CW + 0.5)])
+        y0, y1, z0, z1, r = rocker_outline(x)
+        return prism_x((y0 + y1) / 2, (z0 + z1) / 2, y1 - y0, z1 - z0, r, x - 0.005, x + 0.005)
+    return Manifold.batch_hull([slice_at(dev(x=_ch["x"][0]) + 0.05), slice_at(CW + 0.5)])
 
 
 # ------------------------------------------------------------------ the logo
@@ -325,13 +337,14 @@ def tub():
 
     # along the dial the bezel takes over the rim (BEZEL_TAB): the tub's rim is cut away there
     bt = BEZEL_TAB
-    body -= Manifold.cube((CW + 1 - bt["x0"] + 0.05, bt["y"][1] - bt["y"][0] + 2 * bt["gap"], CT + 1 - DEV_Z1)).translate(
-        (bt["x0"] - 0.05, bt["y"][0] - bt["gap"], DEV_Z1))
+    ty = bezel_tab_y()
+    body -= Manifold.cube((CW + 1 - bt["x0"] + 0.05, ty[1] - ty[0] + 2 * bt["gap"], CT + 1 - DEV_Z1)).translate(
+        (bt["x0"] - 0.05, ty[0] - bt["gap"], DEV_Z1))
     # and the sliver of wall the mirrored slope would leave under the bezel's edge (it couldn't print)
     x_in = CW / 2 + CAV_W / 2
     z_cut = x_in - (ROCKER_BEVEL - 2 * (dev(z=mid(_ch["wheel_slot_z"]))))     # the mirrored slope at the wall's inside
-    body -= Manifold.cube((CW + 1 - x_in + 0.05, bt["y"][1] - bt["y"][0] + 2 * bt["gap"], DEV_Z1 - z_cut + 0.01)).translate(
-        (x_in - 0.05, bt["y"][0] - bt["gap"], z_cut - 0.05))
+    sy0, sy1, _, _, _ = rocker_outline(x_in + (DEV_Z1 - z_cut))     # only over the opening, where it would hang
+    body -= Manifold.cube((CW + 1 - x_in + 0.05, sy1 - sy0, DEV_Z1 - z_cut + 0.1)).translate((x_in - 0.05, sy0, z_cut - 0.05))
 
     # rocker opening in the right wall (and the fill): see rocker_opening()
     body -= rocker_opening()
@@ -465,16 +478,17 @@ def facets(w, h):
 
 
 def bezel():
-    w, h = CAV_W + 2 * RABBET - 0.2, CAV_H + 2 * RABBET - 0.2      # sits in the rim's rabbet
-    r = DEV_R + FIT + RABBET - 0.1
+    w, h = CAV_W + 2 * RABBET, CAV_H + 2 * RABBET      # fills the rim's rabbet (it is glued in: no gaps)
+    r = DEV_R + FIT + RABBET
     plate = prism_z(CW / 2, CH / 2, w, h, r, DEV_Z1, CT)
     bead_w, bead_h = w + 2 * BEAD, h + 2 * BEAD
-    plate += prism_z(CW / 2, CH / 2, bead_w, bead_h, r + BEAD, GROOVE_Z[0] + 0.05, GROOVE_Z[1] - 0.05)
-    plate += facets(w, h)
+    plate += prism_z(CW / 2, CH / 2, bead_w, bead_h, r + BEAD, *GROOVE_Z)
+    plate += facets(w, h) ^ prism_z(CW / 2, CH / 2, w, h, r, DEV_Z1, CT + 5)      # kept within the plate's outline
     plate -= prism_z(CW / 2, SCREEN_CY, SCREEN, SCREEN, 1.5, DEV_Z1 - 1, CT + 5)             # screen window
     # no LED window: the green LED isn't used (the stopwatch icon shows timing in progress)
     bt = BEZEL_TAB                                     # along the dial, out to the case's outer face
-    plate += Manifold.cube((CW - bt["x0"] + 0.1, bt["y"][1] - bt["y"][0], CT - DEV_Z1)).translate((bt["x0"] - 0.1, bt["y"][0], DEV_Z1))
+    ty = bezel_tab_y()
+    plate += Manifold.cube((CW - bt["x0"] + 0.1, ty[1] - ty[0], CT - DEV_Z1)).translate((bt["x0"] - 0.1, ty[0], DEV_Z1))
     plate -= rocker_opening()                          # the rocker opening's top: its mirrored 45-degree slope
     return plate
 

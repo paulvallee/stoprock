@@ -56,14 +56,15 @@ first print's opening was centred on both ports, and stopped a plug's grip at it
 **Rocker.** Round the dial wheel the opening in the right wall copies the CoreInk's own section:
 below the wheel its shell steps in and then slopes down and out at 45 degrees, and the tub's wall
 carries that slope straight on to the outside; above the wheel the same section is mirrored, straight
-out to the case's outside. Along the dial the opening grows the same way, so the wheel sits in an
-opening chamfered equally on all sides (at each depth, the wheel's 13.0 x 2.8 mm slot grown by the
-same amount all round). Because the wheel sits nearer the front, the mirrored top reaches almost to
+out to the case's outside. At the ends the CoreInk's shell flares out along the dial (1.56 mm along
+it per mm outwards), and the opening carries that on too: every side of it continues the CoreInk's
+own angle, vertically and horizontally. Because the wheel sits nearer the front, the mirrored top reaches almost to
 the front edge, where the tub's rim would be a thin flap; so along the dial the bezel takes over: the
 tub's rim is cut away and the bezel reaches out to the case's outer face, its underside the mirrored
 45-degree slope (it prints lying on its back, so the slope builds up from the plate unsupported).
 Above the wheel, the CoreInk's own channel wall forms the mirrored step, under the bezel. The bezel
-is glued in (the snap doesn't hold), so the seams at the tab's ends just have a 0.1 mm gap. `dial-mockup.png` shows it.
+is glued in (the snap doesn't hold), so it now fills the tub's rabbet, groove and the tab's seams
+with no gaps. `dial-mockup.png` shows it.
 
 **Mount.** One tunnel runs across the back (21 x 2 mm, open at both sides; the TPU stretches for a
 3 mm cord). A lanyard cord through it, its ends meeting at a sliding cord-lock bead above the case,
