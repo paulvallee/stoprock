@@ -11,6 +11,8 @@ node shoot.js                      # -> view-*.png (front, bezel, right, explode
 python3 section.py                 # -> ../band-section.png
 python3 buttons.py [strip]         # -> ../button-section[-strip].png (needs model-coreink.stl, M5Stack's enclosure model)
 TUB=strip node shoot.js btn-top    # the views with the strip-style tub (python3 ../case.py strip first)
+python3 mockup.py cuts             # the strip style's cutaway parts; then node shoot.js cut-top cut-power
+python3 mockup.py sheet            # -> ../mushroom-mockup.png (after TUB=strip node shoot.js front btn-top btn-side buttons-in)
 python3 sheets.py                  # -> ../preview.png, ../mount-concept.png
 ```
 

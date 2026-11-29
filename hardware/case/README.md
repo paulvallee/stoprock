@@ -11,7 +11,7 @@ groove in the tub's rim. Concept sketch: [`docs/mockups/case-concept.png`](../..
 | `preview.png` | Renders of both parts (made with `render/`) |
 | `mount-concept.png` | The same case on a cord lanyard and on a broom (silicone band) |
 | `button-section.png` | Sections through the two buttons, over the CoreInk's keys |
-| `stoprock-case-tub-strip.stl`, `button-section-strip.png` | The tub with the strip-style buttons (an option), and its sections |
+| `stoprock-case-tub-strip.stl`, `button-section-strip.png`, `mushroom-mockup.png` | The tub with the strip-style (mushroom) buttons, an option: its sections and a mock-up |
 | `band-section.png` | Section through the tunnel: the band's bonded overlap inside it |
 | `QUOTE.md` | What to send a print shop with the STLs |
 | `stoprock-case-quote.zip` | STLs + preview + button sections + QUOTE.md, ready to attach |
