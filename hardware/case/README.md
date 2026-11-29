@@ -30,7 +30,10 @@ dial, and the model follows the drawing.
 **Buttons.** Over each of the CoreInk's keys a pad 1 mm inside the outline of the key's flush,
 pressable part (not the recessed flexible tongue beside it; measured from M5Stack's model,
 `../coreink/`'s top "key" and right "power_key"), standing 4 mm out of the case and reaching 0.3 mm
-in, across the 0.2 mm fit gap, onto the key. `button-overlay.png` shows the keys. Each pad floats on
+in, across the 0.2 mm fit gap, onto the key: that is its pusher. Outside, the pad flares at 45
+degrees by 2 mm all round over its first 2 mm, so its face is 1 mm bigger than the key all round
+while its foot on the strip, which sets how freely the strip bends, stays pusher-sized; the flare
+prints unsupported and hides most of the slits. `button-overlay.png` shows the keys. Each pad floats on
 a strip of the wall freed by two slits, one above it and one below, as phone cases do it: held at
 both ends, the strip bends like a little beam. The slits run along the print layers (the tub prints
 on its back), so the strip bends along its printed lines, never across them; they run 2.5 mm past

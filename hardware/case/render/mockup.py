@@ -103,12 +103,13 @@ def sections(name):
     origin, normal, axes = ((hc, 0, 0), (1, 0, 0), [1, 2]) if top else ((0, hc, 0), (0, 1, 0), [0, 2])
     a = drawing(f"{'Top' if top else 'Side'} button: section square to the wall",
                 tub, dev, origin, normal, axes, w_in - 3.5, w_out + case.PAD_PROUD + 1, g["z0"] - 5, g["z1"] + 5, False, [
-                    (w_out + case.PAD_PROUD - 0.4, zc, f"pad, {case.PAD_PROUD:g} mm out of the case"),
+                    (w_out + case.PAD_PROUD - 0.4, zc, f"pad face, {case.PAD_PROUD:g} mm out of the case"),
+                    (w_out + 1.0, g["pz"][1] + 0.9, f"flare, 45 degrees, {case.PAD_FLARE:g} mm all round"),
                     (wmid + 0.2, g["z1"] + (w_out - wmid - 0.2) + case.SLIT / 2, "slit above, 45 degrees"),
                     (wmid + 0.2, g["z0"] - (w_out - wmid - 0.2) - case.SLIT / 2, "slit below, 45 degrees"),
                     (w_in + g["depth"] + case.STRIP_T / 2, g["z1"] + 0.3, f"strip, {case.STRIP_T:g} mm thick"),
                     (w_in + 0.3, g["z1"] + case.STRIP_T + 1.4, "pocket from the inside"),
-                    (w_in - case.PAD_INTO / 2, zc - 0.4, f"pad face, {case.PAD_INTO:g} mm into the case, on the key"),
+                    (w_in - case.PAD_INTO / 2, zc - 0.4, f"pusher, {case.PAD_INTO:g} mm into the case, on the key"),
                     (w_in - 1.0, g["z0"] - 3.0, "CoreInk"),
                 ], "Outside of the case to the right; up is the print direction (the case's front).")
     # 2: along a print layer through the pad's middle; along the wall to the right, outside up
@@ -118,8 +119,9 @@ def sections(name):
                     (g["h0"] - 0.6, w_out - 1.0, "held here"),
                     ((g["h0"] + g["ph"][0]) / 2, w_out - case.STRIP_T / 2, f"strip, free {case.STRIP_FLEX:g} mm each side"),
                     (g["h1"] + 0.6, w_out - 1.0, "and here"),
-                    (hc, w_out + case.PAD_PROUD - 0.5, "pad"),
-                    (hc, w_in - case.PAD_INTO / 2, "pad face, on the key"),
+                    (hc, w_out + case.PAD_PROUD - 0.5, "pad face"),
+                    (g["ph"][1] + 0.9, w_out + 1.0, "flare: the foot on the strip stays small"),
+                    (hc, w_in - case.PAD_INTO / 2, "pusher, on the key"),
                 ], f"Pressing bends the strip along the printed lines. Strip {g['h1'] - g['h0']:.1f} mm between the slits' ends.")
     return a, b
 
@@ -135,10 +137,10 @@ def sheet():
     s = Image.new("RGB", (W, 150 + 2 * (h + 50) + sum(rows_h) + 40), BG)
     d = ImageDraw.Draw(s)
     d.text((30, 22), "stoprock case: floating buttons on slit strips", font=bold, fill=(30, 30, 30))
-    d.text((30, 62), "Each pad, 1 mm inside its key's pressable outline, stands 4 mm out and reaches 0.3 mm in, onto the key. "
-           "It floats on a strip of the wall", font=reg, fill=(90, 90, 90))
-    d.text((30, 90), "between two 45-degree slits along the print layers, held at both ends and thinned to 0.7 mm "
-           "by a pocket inside. White TPU; the CoreInk blue-grey.", font=reg, fill=(90, 90, 90))
+    d.text((30, 62), "Each pad's pusher, 1 mm inside its key's pressable outline, reaches 0.3 mm in, onto the key; outside, the pad flares "
+           "at 45 degrees to a face 1 mm", font=reg, fill=(90, 90, 90))
+    d.text((30, 90), "bigger than the key, 4 mm out. It floats on a strip of the wall between two 45-degree slits along the print layers, "
+           "held at both ends, 0.7 mm thick.", font=reg, fill=(90, 90, 90))
     for i, (im, (_, label)) in enumerate(zip(ims, views)):
         x, y = (i % 3) * w, 140 + (i // 3) * (h + 50)
         s.paste(im.resize((w, h), Image.LANCZOS), (x, y))

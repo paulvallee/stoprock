@@ -66,7 +66,11 @@ BEAD = 0.35          # the bezel's bead, a little smaller than the groove
 # can't start there. A pocket from the inside thins the strip to STRIP_T.
 PAD_PROUD = 4.0      # how far the pads stand out of the case
 PAD_INTO = 0.3       # how far they reach into it, onto the key (the fit gap is 0.2)
-PAD_INSET = 1.0      # each pad is this much inside its key's outline, all round
+PAD_INSET = 1.0      # each pad's pusher (through the wall, onto the key) is this much inside its key's outline
+PAD_FLARE = 2.0      # outside, the pad widens by this much all round over its first PAD_FLARE out of the
+                     # wall (45 degrees: prints unsupported), so its face is bigger than the key while its
+                     # foot on the strip, which sets how freely the strip bends, stays pusher-sized
+PAD_EDGE = 0.4       # a small chamfer round the pad's face
 SLIT = 0.7           # each slit's height (about 0.5 mm square to its 45-degree faces)
 SLIT_CLEAR = 0.5     # wall between a pad and its slits
 STRIP_FLEX = 2.5     # the slits run this far past the pad at each end (longer is softer)
@@ -219,8 +223,15 @@ def button(k, prism):
     qz0, qz1 = zo0 - wall_t - SLIT, zo1 + wall_t + SLIT
     cut += hull([(h, z, w) for h in (h0, h1) for z, w in
                  ((qz0, w_in - e), (qz1, w_in - e), (qz0 + depth, w_in + depth), (qz1 - depth, w_in + depth))])
-    pad = prism(k, -PAD_INSET, w_in - PAD_INTO, w_out + PAD_PROUD)
-    return cut, pad
+    # the pad: the pusher through the wall, then outside a 45-degree flare up to the face's size,
+    # straight on to the face, and a small chamfer round the face
+    pusher = prism(k, -PAD_INSET, w_in - PAD_INTO, w_out + 0.01)
+    face = PAD_FLARE - PAD_INSET                       # the face's outline: the key's, grown by this
+    thin = lambda grow, w: prism(k, grow, w - 0.005, w + 0.005)                    # noqa: E731
+    tip = w_out + PAD_PROUD
+    cap = Manifold.batch_hull([thin(-PAD_INSET, w_out), thin(face, w_out + PAD_FLARE),
+                               thin(face, tip - PAD_EDGE), thin(face - PAD_EDGE, tip)])
+    return cut, pusher + cap
 
 
 # ------------------------------------------------------------------ the logo
