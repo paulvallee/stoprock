@@ -27,10 +27,17 @@ const add = async (file, material, offset = [0, 0, 0]) => {
 };
 const group = new THREE.Group(); scene.add(group);
 const exploded = view === 'exploded';
-await add('model-tub.stl', mat(0xf0efe9, { roughness: 0.85 }));   // white TPU
-await add('model-bezel.stl', mat(0xf0efe9, { roughness: 0.85, flatShading: true }), [0, 0, exploded ? 16 : 0]);
+const params = new URLSearchParams(location.search);
+const cut = view.startsWith('cut-');   // a cutaway through a button (render/mockup.py writes the parts)
+await add(cut ? `model-${view}-tub.stl` : (params.get('tub') || 'model-tub.stl'), mat(0xf0efe9, { roughness: 0.85 }));   // white TPU
+await add(cut ? `model-${view}-bezel.stl` : 'model-bezel.stl', mat(0xf0efe9, { roughness: 0.85, flatShading: true }), [0, 0, exploded ? 16 : 0]);
+if (cut) {
+  await add(`model-${view}-coreink.stl`, mat(0xb9c3cf, { roughness: 0.5, side: THREE.DoubleSide, emissive: 0x5a6470 }));
+  await add(`model-${view}-face.stl`, mat(0xc9b79c, { roughness: 0.9, side: THREE.DoubleSide }));   // the cut faces
+  const side = new THREE.DirectionalLight(0xffffff, 1.6); side.position.set(120, 70, 90); scene.add(side);
+}
 if (view.startsWith('fit')) await add('model-coreink.stl', mat(0xe9e9e4, { roughness: 0.5 }));
-if (view !== 'tub' && view !== 'bezel' && view !== 'mount' && view !== 'back' && !view.startsWith('fit')) {
+if (!cut && view !== 'tub' && view !== 'buttons-in' && view !== 'bezel' && view !== 'mount' && view !== 'back' && !view.startsWith('fit')) {
   const dz = exploded ? 8 : 0;
   const dev = new THREE.Mesh(new THREE.BoxGeometry(40, 56, 16), mat(0xd6dbe2, { roughness: 0.5 }));   // the CoreInk, a cooler white to tell it apart
   dev.position.set(22.5, 30.5, 10.5 + dz); group.add(dev);
@@ -49,7 +56,7 @@ if (view.startsWith('broom')) {
   await add('model-band.stl', mat(0xd9542b, { roughness: 0.45 }));
 }
 if (view === 'bezel') group.children[0].visible = false;
-if (view === 'tub') group.children[1].visible = false;
+if (view === 'tub' || view === 'buttons-in') group.children[1].visible = false;
 group.position.set(-22.5, -30.5, -10.5);
 const views = {
   front: [[70, 55, 170], [0, 0, 0]], tub: [[80, 70, 150], [0, 0, 0]], exploded: [[150, 40, 120], [0, 0, 8]],
@@ -61,6 +68,16 @@ const views = {
   'fit-bottom': [[10, -120, 50], [0, -30, 2]],
   'fit-back': [[-25, 20, -130], [-12, 12, -10]],
   rocker: [[115, 30, 25], [22, 9, 0]],
+  'btn-top': [[45, 75, 55], [6, 32, -2]],
+  'btn-side': [[75, 5, 45], [25, -13, 2]],
+  vent: [[-75, 5, -20], [-22, -2, -6]],
+  'top-down': [[0, 95, 0.5], [0, 30, 0.5]],
+  'top-down-close': [[4, 72, -1.5], [4, 30, -1.5]],
+  'cut-sound': [[-12, -22, 55], [-6, -2, -8]],
+  'cut-top': [[1, 15, 27], [6, 28.5, -3]],
+  'cut-power': [[9, -24, 30], [21, -13, 0.5]],
+  'btn-side-close': [[45, -30, 22], [24, -20, 4]],
+  'buttons-in': [[-2, -18, 72], [6, 24, -3]],
   cord: [[-80, 95, 360], [0, 60, 0]],
   'cord-close': [[-120, 45, 70], [-18, 12, -2]],
   broom: [[150, 120, 160], [0, -10, -10]],
@@ -69,6 +86,7 @@ const views = {
 };
 const [pos, look] = views[view] || views.front;
 const cam = new THREE.PerspectiveCamera(30, W / H, 1, 2000);
+if (view.startsWith('top-down')) cam.up.set(0, 0, -1);   // looking down on the top, the front towards you
 cam.position.set(...pos);
 cam.lookAt(...look);
 renderer.render(scene, cam);

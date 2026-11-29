@@ -11,6 +11,8 @@ node shoot.js                      # -> view-*.png (front, bezel, right, explode
 python3 section.py                 # -> ../band-section.png
 python3 sheets.py                  # -> ../preview.png, ../mount-concept.png
 python3 overlay.py                 # -> ../button-overlay.png (needs model-coreink.stl, M5Stack's enclosure model)
+python3 mockup.py cuts             # cutaway parts; then node shoot.js btn-top btn-side buttons-in cut-top cut-power
+python3 mockup.py sheet            # -> ../buttons-mockup.png
 ```
 
 `hardware/case/preview.png` is those five views side by side, with captions.

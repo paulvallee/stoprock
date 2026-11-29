@@ -10,6 +10,7 @@ groove in the tub's rim. Concept sketch: [`docs/mockups/case-concept.png`](../..
 | `stoprock-case-tub.stl`, `stoprock-case-bezel.stl` | Printable parts, oriented for printing |
 | `preview.png` | Renders of both parts (made with `render/`) |
 | `mount-concept.png` | The same case on a cord lanyard and on a broom (silicone band) |
+| `buttons-mockup.png` | The buttons: views, cutaways and sections (made by `render/mockup.py`) |
 | `button-overlay.png` | Each button pad's outline over the CoreInk's key (made by `render/overlay.py`) |
 | `band-section.png` | Section through the tunnel: the band's bonded overlap inside it |
 | `QUOTE.md` | What to send a print shop with the STLs |
@@ -26,11 +27,19 @@ the button nubs and the snap bead.
 The concept sketch puts the power button on the left; the drawing shows it on the right, below the
 dial, and the model follows the drawing.
 
-**Buttons.** Each pad is the exact outline of the part of the CoreInk's key you press: the flush
-part, not the recessed flexible tongue beside it (measured from M5Stack's model; `../coreink/`'s
-top "key" and right "power_key"). The top one is rounded at the back, the side one at the front,
-as the keys are. `button-overlay.png` shows each pad's outline over the key. The first print's pads
-were centred on the whole button opening, which put the side one about 2 mm off its key.
+**Buttons.** Over each of the CoreInk's keys a pad 1 mm inside the outline of the key's flush,
+pressable part (not the recessed flexible tongue beside it; measured from M5Stack's model,
+`../coreink/`'s top "key" and right "power_key"), standing 4 mm out of the case and reaching 0.3 mm
+in, across the 0.2 mm fit gap, onto the key. `button-overlay.png` shows the keys. Each pad floats on
+a strip of the wall freed by two slits, one above it and one below, as phone cases do it: held at
+both ends, the strip bends like a little beam. The slits run along the print layers (the tub prints
+on its back), so the strip bends along its printed lines, never across them; they run 2.5 mm past
+the pad at each end, which is what lets it bend. They go through the wall at 45 degrees, closing
+towards the outside: hairlines you can't see through, a 45-degree roof to print, and pressing opens
+them; their ends are rounded so a tear can't start there. A pocket from the inside thins the strip
+to 0.7 mm. Rough press force at 0.3 mm: about 1.3 N on top, 1 N on the side. `buttons-mockup.png`
+shows them. (The first print's pads were centred on the whole button opening, the side one about
+2 mm off its key, on a web round the pad; the side one had a ring round it.)
 
 **Mount.** One tunnel runs across the back (21 x 2 mm, open at both sides; the TPU stretches for a
 3 mm cord). A lanyard cord through it, its ends meeting at a sliding cord-lock bead above the case,

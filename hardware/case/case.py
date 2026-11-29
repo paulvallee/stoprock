@@ -55,10 +55,22 @@ GROOVE = 0.4         # snap groove in the rim (the bezel's bead clicks into it)
 GROOVE_Z = (DEV_Z1 + 0.9, DEV_Z1 + 1.7)
 BEAD = 0.35          # the bezel's bead, a little smaller than the groove
 
-WEB = 0.8            # flexible web each button pad sits on
-MOAT = 1.0           # gap round a pad that frees it from the wall
-PROUD = 1.5          # how far pads stand out
-NUB = 0.15           # how far a pad's inner nub reaches into the 0.2 mm fit gap (tune by test print)
+# Buttons: over each of the CoreInk's keys a pad, PAD_INSET inside the outline of the key's flush,
+# pressable part all round, standing PAD_PROUD out of the case and reaching PAD_INTO into it (across
+# the 0.2 mm fit gap, onto the key). It floats on a strip of the wall freed by two slits, one above
+# it and one below, as phone cases do it: held at both ends, the strip bends like a little beam.
+# The slits run along the print layers (the tub prints on its back), so the strip bends along its
+# printed lines, never across them, and run STRIP_FLEX past the pad at each end, which is what lets
+# it bend. They go through the wall at 45 degrees, closing towards the outside: hairlines you can't
+# see through, a 45-degree roof to print, and pressing opens them; their ends are rounded so a tear
+# can't start there. A pocket from the inside thins the strip to STRIP_T.
+PAD_PROUD = 4.0      # how far the pads stand out of the case
+PAD_INTO = 0.3       # how far they reach into it, onto the key (the fit gap is 0.2)
+PAD_INSET = 1.0      # each pad is this much inside its key's outline, all round
+SLIT = 0.7           # each slit's height (about 0.5 mm square to its 45-degree faces)
+SLIT_CLEAR = 0.5     # wall between a pad and its slits
+STRIP_FLEX = 2.5     # the slits run this far past the pad at each end (longer is softer)
+STRIP_T = 0.7        # the strip's thickness after the pocket (thinner is softer)
 
 # Openings, from coreink.json: centres and sizes, in case coordinates
 _f, _t, _r, _b, _k = CI["front"], CI["top"], CI["right"], CI["bottom"], CI["back"]
@@ -156,20 +168,59 @@ def ring_z(cx, cy, r_out, r_in, z0, z1):
     return outer - inner
 
 
-def pad(prism, outward, footprint, inner_face, sign):
-    """A button pad on a wall: frees a footprint of the wall with a moat (leaving a WEB on the
-    inside), stands it PROUD of the outside, and adds a nub on the inside.
-    prism(a0, a1, grow) -> the footprint grown by `grow`, between a0 and a1 along the wall's normal.
-    sign: +1 if the outside is towards larger coordinates."""
-    web_out = inner_face + sign * WEB                    # where the moat stops
-    outside = inner_face + sign * WALL - sign * FIT      # the wall's outer face
-    lo, hi = sorted((web_out, outside + sign * 0.01))
-    moat = prism(lo, hi, MOAT) - prism(lo - 0.1, hi + 0.1, 0)
-    a0, a1 = sorted((outside - sign * 0.01, outside + sign * PROUD))
-    proud = prism(a0, a1, 0)
-    n0, n1 = sorted((inner_face, inner_face - sign * NUB))
-    nub = footprint(n0, n1)
-    return moat, proud + nub
+def wall_of(k):
+    """For a key's wall: a function turning (h, z, w) into case coordinates (w out of the case), and the
+    wall's inside and outside faces along w."""
+    if k is TOP_KEY:
+        return (lambda h, z, w: (h, w, z)), CH / 2 + CAV_H / 2, CH
+    return (lambda h, z, w: (w, h, z)), CW / 2 + CAV_W / 2, CW
+
+
+def strip_geom(k):
+    """A button's pad and strip: the pad's extent (along the wall, h; up it, z); the strip's, at the
+    outside face (the slits start just beyond it); the wall's faces; the pocket's depth. The strip
+    is nudged if need be so the slits, which spread inwards, come out between the floor and the
+    bezel's rabbet."""
+    to_case, w_in, w_out = wall_of(k)
+    wall_t = w_out - w_in
+    ph = (k["h"][0] + PAD_INSET, k["h"][1] - PAD_INSET)
+    pz = (k["z"][0] + PAD_INSET, k["z"][1] - PAD_INSET)
+    floor_z, ceil_z = DEV_Z0 + 0.1, DEV_Z1 - 0.2
+    return dict(ph=ph, pz=pz, h0=ph[0] - STRIP_FLEX, h1=ph[1] + STRIP_FLEX,
+                z0=max(pz[0] - SLIT_CLEAR, floor_z + wall_t + SLIT), z1=min(pz[1] + SLIT_CLEAR, ceil_z - wall_t - SLIT),
+                w_in=w_in, w_out=w_out, depth=wall_t - STRIP_T, to_case=to_case)
+
+
+def button(k, prism):
+    """(cut, add) for one button: the two 45-degree slits and the inside pocket; the pad, from
+    PAD_PROUD outside to PAD_INTO inside. prism(k, grow, a0, a1) extrudes the key's outline."""
+    g = strip_geom(k)
+    to_case, w_in, w_out, depth = g["to_case"], g["w_in"], g["w_out"], g["depth"]
+    h0, h1, zo0, zo1 = g["h0"], g["h1"], g["z0"], g["z1"]
+    hull = lambda pts: Manifold.hull_points([to_case(*p) for p in pts])           # noqa: E731
+    wall_t, e, r2 = w_out - w_in, 0.6, np.sqrt(0.5)
+
+    def slit(z_out, sign):
+        """At the outside face its near edge is at z_out; it moves away from the strip (sign: +1
+        above it, -1 below) by one mm per mm inwards. Rounded ends."""
+        r = SLIT * r2 / 2                               # half its width square to its faces
+        n = np.array([sign, 1.0]) * r2                  # (z, w): square to its faces, away from the strip
+        d = np.array([1.0, -sign]) * r2                 # (z, w): along it, into the wall
+        o = np.array([z_out, w_out])
+        pts = []
+        for t in (-e / r2, (wall_t + e) / r2):
+            for hc, a0 in ((h0 + r, 90), (h1 - r, -90)):
+                for a in np.radians(np.linspace(a0, a0 + 180, 9)):
+                    zw = o + d * t + n * (r + r * np.sin(a))
+                    pts.append((hc + r * np.cos(a), zw[0], zw[1]))
+        return hull(pts)
+    cut = slit(zo1, +1) + slit(zo0, -1)
+    # the pocket from the inside, its top and bottom at 45 degrees, along the slits
+    qz0, qz1 = zo0 - wall_t - SLIT, zo1 + wall_t + SLIT
+    cut += hull([(h, z, w) for h in (h0, h1) for z, w in
+                 ((qz0, w_in - e), (qz1, w_in - e), (qz0 + depth, w_in + depth), (qz1 - depth, w_in + depth))])
+    pad = prism(k, -PAD_INSET, w_in - PAD_INTO, w_out + PAD_PROUD)
+    return cut, pad
 
 
 # ------------------------------------------------------------------ the logo
@@ -211,27 +262,10 @@ def tub():
     g = RABBET + GROOVE
     body -= prism_z(CW / 2, CH / 2, CAV_W + 2 * g, CAV_H + 2 * g, DEV_R + FIT + g, *GROOVE_Z)
 
-    # top button (outside towards +Y): the pad is the key's own outline, over it
-    tk = TOP_KEY
-    tc = (mid(tk["h"]), mid(tk["z"]))
-    face_top = CH / 2 + CAV_H / 2
-    moat, add = pad(lambda a0, a1, grow: key_prism_y(tk, grow, a0, a1),
-                    +1, lambda a0, a1: Manifold.cylinder(a1 - a0, 1.2, circular_segments=SEG).rotate((-90, 0, 0)).translate((tc[0], a0, tc[1])),
-                    face_top, +1)
-    body = body - moat + add
-
-    # side button (power), right wall (outside towards +X): the key's own outline again, with a low
-    # guard rim round it
-    sk = SIDE_KEY
-    sc = (mid(sk["h"]), mid(sk["z"]))
-    face_right = CW / 2 + CAV_W / 2
-    moat, add = pad(lambda a0, a1, grow: key_prism_x(sk, grow, a0, a1),
-                    +1, lambda a0, a1: Manifold.cylinder(a1 - a0, 1.2, circular_segments=SEG).rotate((0, 90, 0)).translate((a0, sc[0], sc[1])),
-                    face_right, +1)
-    body = body - moat + add
-    rim_out = key_prism_x(sk, 3.2, CW - 0.01, CW + PROUD - 0.3)
-    rim_in = key_prism_x(sk, 2.2, CW - 0.02, CW + PROUD)
-    body += rim_out - rim_in
+    # the two buttons: a pad on a strip of the wall between two slits
+    for k, prism in ((TOP_KEY, key_prism_y), (SIDE_KEY, key_prism_x)):
+        cut, add = button(k, prism)
+        body = body - cut + add
 
     # rocker: an open cut-out in the right wall (a soft cover is a later iteration)
     rk = ROCKER
