@@ -23,16 +23,19 @@ record, [`../coreink/coreink.json`](../coreink/coreink.json) (readable version:
 [`../coreink/DIMENSIONS.md`](../coreink/DIMENSIONS.md)); `case.py` reads it. They were measured from
 M5Stack's 3D model of the CoreInk's enclosure (not kept here) and agree with M5Stack's dimension
 drawing. Given that model as `render/model-coreink.stl`, the `fit-*` views in `render/` show it in
-the case; it sits with no overlap. The first prints are for fit: expect to tune the 0.2 mm fit gap,
-the button nubs and the snap bead.
+the case; it sits with no overlap. The CoreInk is widest mid-depth: its sides lean in 0.2 mm towards
+each face, and its corners are R 4.1 there. The pocket follows that shape 0.05 mm off it at every
+depth (it was a straight 0.2 mm gap with R 3.2 corners, which left 0.4 mm at the faces and 0.75 mm at
+the corners). Its mouth is 0.15 mm a side narrower than the device's middle: the TPU stretches over
+it. Expect to tune the fit gap (`FIT`) and the buttons' reach from the first print.
 
 The concept sketch puts the power button on the left; the drawing shows it on the right, below the
 dial, and the model follows the drawing.
 
 **Buttons.** Over each of the CoreInk's keys a pad 1 mm inside the outline of the key's flush,
 pressable part (not the recessed flexible tongue beside it; measured from M5Stack's model,
-`../coreink/`'s top "key" and right "power_key"), standing 4 mm out of the case and reaching 0.3 mm
-in, across the 0.2 mm fit gap, onto the key: that is its pusher. Outside, the pad flares at 45
+`../coreink/`'s top "key" and right "power_key"), standing 4 mm out of the case and reaching across
+the fit gap to 0.1 mm past the device's outline, onto the key: that is its pusher. Outside, the pad flares at 45
 degrees by 2 mm all round over its first 2 mm, so its face is 1 mm bigger than the key all round
 while its foot on the strip, which sets how freely the strip bends, stays pusher-sized; the flare
 prints unsupported and hides most of the slits. `button-overlay.png` shows the keys. Each pad floats on

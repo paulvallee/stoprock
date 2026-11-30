@@ -23,8 +23,9 @@ SEG = 64  # segments per full circle on rounded corners
 
 # ------------------------------------------------------------------ dimensions (mm)
 DEV_W, DEV_H, DEV_T = CI["body"]["width"], CI["body"]["height"], CI["body"]["depth"]
-DEV_R = 3.0                              # its corner radius (MEASURE)
-FIT = 0.2                                # clearance round the device, each side
+DEV_R = CI["body"]["waist_corner_radius"]   # its outline's corner radius, at its widest
+DEV_TAPER = CI["body"]["side_taper"]        # its sides come in this much at each face (widest mid-depth)
+FIT = 0.05                               # clearance round the device, each side, at every depth
 WALL = 2.5                               # side walls
 FLOOR = 2.5                              # back
 BEZEL_T = 2.5                            # front frame
@@ -57,7 +58,7 @@ BEAD = GROOVE        # the bezel's bead fills the groove (the bezel is glued in:
 
 # Buttons: over each of the CoreInk's keys a pad, PAD_INSET inside the outline of the key's flush,
 # pressable part all round, standing PAD_PROUD out of the case and reaching PAD_INTO into it (across
-# the 0.2 mm fit gap, onto the key). It floats on a strip of the wall freed by two slits, one above
+# the fit gap, onto the key). It floats on a strip of the wall freed by two slits, one above
 # it and one below, as phone cases do it: held at both ends, the strip bends like a little beam.
 # The slits run along the print layers (the tub prints on its back), so the strip bends along its
 # printed lines, never across them, and run STRIP_FLEX past the pad at each end, which is what lets
@@ -65,7 +66,8 @@ BEAD = GROOVE        # the bezel's bead fills the groove (the bezel is glued in:
 # see through, a 45-degree roof to print, and pressing opens them; their ends are rounded so a tear
 # can't start there. A pocket from the inside thins the strip to STRIP_T.
 PAD_PROUD = 4.0      # how far the pads stand out of the case
-PAD_INTO = 0.3       # how far they reach into it, onto the key (the fit gap is 0.2)
+PAD_PRESS = 0.1      # how far each pusher reaches past the device's outline, onto its key
+PAD_INTO = FIT + PAD_PRESS   # so how far it stands out of the pocket's wall
 PAD_INSET = 1.0      # each pad's pusher (through the wall, onto the key) is this much inside its key's outline
 PAD_FLARE = 2.0      # outside, the pad widens by this much all round over its first PAD_FLARE out of the
                      # wall (45 degrees: prints unsupported), so its face is bigger than the key while its
@@ -362,9 +364,21 @@ def logo_solid(width):
 
 
 # ------------------------------------------------------------------ the tub
+def pocket():
+    """The device's pocket: its outline FIT bigger all round at every depth. The CoreInk's sides lean
+    in DEV_TAPER towards each face (it is widest mid-depth), so the pocket does too: two tapered
+    halves meeting at the waist, then straight on up through the rim."""
+    def slab(z, off):
+        return prism_z(CW / 2, CH / 2, DEV_W + 2 * off, DEV_H + 2 * off, DEV_R + off, z - 0.001, z + 0.001)
+    face, waist = FIT - DEV_TAPER, FIT
+    return (Manifold.batch_hull([slab(FLOOR, face), slab(MID_Z, waist)])
+            + Manifold.batch_hull([slab(MID_Z, waist), slab(DEV_Z1, face)])
+            + prism_z(CW / 2, CH / 2, DEV_W + 2 * face, DEV_H + 2 * face, DEV_R + face, DEV_Z1 - 0.01, CT + 1))
+
+
 def tub():
     body = prism_z(CW / 2, CH / 2, CW, CH, CASE_R, 0, CT)
-    body -= prism_z(CW / 2, CH / 2, CAV_W, CAV_H, DEV_R + FIT, FLOOR, CT + 1)            # the device's pocket
+    body -= pocket()                                                                     # the device's pocket
     body -= prism_z(CW / 2, CH / 2, CAV_W + 2 * RABBET, CAV_H + 2 * RABBET, DEV_R + FIT + RABBET, DEV_Z1, CT + 1)
     g = RABBET + GROOVE
     body -= prism_z(CW / 2, CH / 2, CAV_W + 2 * g, CAV_H + 2 * g, DEV_R + FIT + g, *GROOVE_Z)
@@ -386,7 +400,8 @@ def tub():
     # in the tub at its rounded corners)
     lift = (0, 0, DEV_Z1 - z_cut + 0.1)
     over = Manifold.batch_boolean([Manifold.batch_hull([p, p.translate(lift)]) for p in rocker_opening_pieces()], OpType.Add)
-    body -= over ^ Manifold.cube((CW + 1 - x_in + 0.05, CH, DEV_Z1 - z_cut + 0.1)).translate((x_in - 0.05, 0, z_cut - 0.05))
+    x_wall = x_in - DEV_TAPER - 0.05                                                 # the pocket's narrower face end
+    body -= over ^ Manifold.cube((CW + 1 - x_wall, CH, DEV_Z1 - z_cut + 0.1)).translate((x_wall, 0, z_cut - 0.05))
 
     # the speaker slot in the top wall, over the CoreInk's sound notches
     if SPEAKER_SLOT:

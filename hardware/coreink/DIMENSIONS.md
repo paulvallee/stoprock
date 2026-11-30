@@ -25,6 +25,7 @@ a feature at x = 6 is 6 mm from the *right* edge when you look at the back.
 |---|---|
 | Size | 40 wide x 56 tall x 16 deep |
 | Outline corners (seen from the front) | R 4.4 |
+| Sides | widest mid-depth (8 from the back), leaning in 0.2 towards each face; the outline's corners R 4.1 there (M5Stack's model) |
 | Edges of the front and back faces | rounded, about R 0.3 |
 | Enclosure walls | about 0.9-1.7 thick |
 | Weight | 31.5 g (M5Stack), 390 mAh battery inside |

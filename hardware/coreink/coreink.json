@@ -4,6 +4,8 @@
   "body": {
     "width": 40.0, "height": 56.0, "depth": 16.0,
     "outline_corner_radius": 4.4,
+    "waist_corner_radius": 4.1,
+    "side_taper": 0.2,
     "face_edge_radius": 0.3,
     "wall_thickness_range": [0.9, 1.7],
     "weight_g": 31.5,
