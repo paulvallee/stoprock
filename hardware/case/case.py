@@ -343,8 +343,11 @@ def tub():
     # and the sliver of wall the mirrored slope would leave under the bezel's edge (it couldn't print)
     x_in = CW / 2 + CAV_W / 2
     z_cut = x_in - (ROCKER_BEVEL - 2 * (dev(z=mid(_ch["wheel_slot_z"]))))     # the mirrored slope at the wall's inside
-    sy0, sy1, _, _, _ = rocker_outline(x_in + (DEV_Z1 - z_cut))     # only over the opening, where it would hang
-    body -= Manifold.cube((CW + 1 - x_in + 0.05, sy1 - sy0, DEV_Z1 - z_cut + 0.1)).translate((x_in - 0.05, sy0, z_cut - 0.05))
+    # (exactly what lies over the opening: the opening swept up to the bezel, so no notch is left
+    # in the tub at its rounded corners)
+    op = rocker_opening()
+    over = Manifold.batch_hull([op, op.translate((0, 0, DEV_Z1 - z_cut + 0.1))])
+    body -= over ^ Manifold.cube((CW + 1 - x_in + 0.05, CH, DEV_Z1 - z_cut + 0.1)).translate((x_in - 0.05, 0, z_cut - 0.05))
 
     # rocker opening in the right wall (and the fill): see rocker_opening()
     body -= rocker_opening()
