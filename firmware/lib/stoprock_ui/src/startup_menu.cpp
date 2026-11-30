@@ -1,6 +1,7 @@
 #include "startup_menu.h"
 
 #include <algorithm>
+#include <stdio.h>
 
 namespace stoprock {
 
@@ -95,12 +96,35 @@ void drawStartupMenu(Canvas& c, const StartupMenuItem* items, int count, const S
     drawList(c, items, count, selection, heading, [](Canvas&, int, int, bool) { return false; });
 }
 
+void drawScreenMenu(Canvas& c, ScreenRotation rotation, const StartupMenuSelection& selection) {
+    constexpr const char* angles[kScreenRotationCount] = {"0°", "90°", "180°", "270°"};
+    const StartupMenuItem items[kScreenMenuCount] = {
+        {GameMode::Basic, "Rotation", "Press to turn 90°"},
+        {GameMode::Basic, "Back", "Return to preferences", StartupMenuAction::Back},
+    };
+    drawList(c, items, kScreenMenuCount, selection, kScreenHeading, [&](Canvas& cv, int index, int top, bool selected) {
+        if (index != 0) return false;
+        cv.text(kFontMenuTitle, 140, top + 3, angles[rotationIndex(rotation)], !selected);
+        return true;
+    });
+}
+
+void drawRefreshMenu(Canvas& c, uint8_t interval, const StartupMenuSelection& selection) {
+    char cadence[20];
+    snprintf(cadence, sizeof cadence, "Every %u rocks", static_cast<unsigned>(interval));
+    const StartupMenuItem items[kRefreshMenuCount] = {
+        {GameMode::Basic, cadence, "Press to change cadence"},
+        {GameMode::Basic, "Back", "Return to preferences", StartupMenuAction::Back},
+    };
+    drawStartupMenu(c, items, kRefreshMenuCount, selection, kRefreshesHeading);
+}
+
 void drawSoundsMenu(Canvas& c, const SoundSettings& sounds, const StartupMenuSelection& selection) {
     StartupMenuItem items[kSoundMenuCount];
     items[0] = {GameMode::Basic, "All sounds", sounds.muted ? "Muted" : "Press to mute"};
     for (int k = 0; k < kSoundKinds; ++k)
         items[1 + k] = {GameMode::Basic, kSoundNames[k], sounds.muted ? "All muted" : kSoundDetails[k]};
-    items[kSoundMenuCount - 1] = {GameMode::Basic, "Back", "Return to modes", StartupMenuAction::Back};
+    items[kSoundMenuCount - 1] = {GameMode::Basic, "Back", "Return to preferences", StartupMenuAction::Back};
     drawList(c, items, kSoundMenuCount, selection, kSoundsHeading, [&](Canvas& cv, int index, int top, bool selected) {
         if (index == 0) {
             cv.blit(sounds.muted ? kSoundSwitchOff : kSoundSwitchOn, 146, top + 12, !selected);

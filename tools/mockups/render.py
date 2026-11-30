@@ -33,11 +33,9 @@ LEAGUE_ACTIVE = 1
 
 
 def caption_font(size, bold=False):
-    path = f"/usr/share/fonts/truetype/dejavu/DejaVuSans{'-Bold' if bold else ''}.ttf"
-    try:
-        return ImageFont.truetype(path, size)
-    except OSError:
-        return ImageFont.load_default()
+    font = ImageFont.truetype(str(logo.NUNITO), size)
+    font.set_variation_by_name("ExtraBold" if bold else "Regular")
+    return font
 
 
 def sheet(title, panels, out, cols=3, z=2, header=None):
@@ -67,16 +65,8 @@ def sheet(title, panels, out, cols=3, z=2, header=None):
     print("wrote", out.relative_to(ROOT))
 
 
-def main():
+def render_sheets(wm):
     DOCS.mkdir(parents=True, exist_ok=True)
-    LOGO.mkdir(parents=True, exist_ok=True)
-
-    wm = logo.wordmark()
-    wm.save(LOGO / "stoprock-logo.png")
-    dev = logo.device_logo()
-    dev.save(LOGO / "stoprock-logo-176px-1bit.png")
-    print("wrote", (LOGO / "stoprock-logo.png").relative_to(ROOT))
-
     header = wm.resize((620, round(wm.height * 620 / wm.width)), Image.LANCZOS).convert("RGB")
     sheet("stoprock screens", [
         ("Switched off", "Shown after power-off; e-ink keeps it with no power",
@@ -87,10 +77,10 @@ def main():
          screen.league_screen(LEAGUE_STONES, BASE + [False], LEAGUE_ME, LEAGUE_ACTIVE, low_battery=True)),
     ], DOCS / "screens.png", header=header)
 
-    sheet("Start-up modes: hold the side button to switch on, plus the rocker to choose", [
-        ("Off page", "Press the side button to wake",
+    sheet("The four modes and their startup shortcuts", [
+        ("Off page", "Hold the power button to wake",
          screen.off_page(84, 11)),
-        ("Competition (side button only)", "Times only, by player and THEM; badge for umpires",
+        ("Competition (+ rocker middle)", "Times only, by player and THEM; badge for umpires",
          screen.competition_screen(LEAGUE_STONES, LEAGUE_ME, LEAGUE_ACTIVE)),
         ("League (+ rocker down)", "Teammates' and THEM's times; your own 16 rocks",
          screen.league_screen(LEAGUE_STONES, BASE + [False], LEAGUE_ME, LEAGUE_ACTIVE)),
@@ -102,16 +92,24 @@ def main():
          screen.basic_screen(LEAGUE_STONES)),
     ], DOCS / "modes.png")
 
-    # you're 2nd: hold the rocker down to log your rocks; after one, the focus is back on the
-    # columns and the other team is up next
-    def lg(shots, focus="players", active=3):
-        return screen.league_screen(LEAGUE_STONES, shots, LEAGUE_ME, active, focus=focus)
-    sheet("Logging your shots with the rocker (ring = cursor on your next rock)", [
-        ("1. HOLD rocker DOWN 0.5s", "The bold border moves to your rocks", lg(BASE, "rocks", 1)),
-        ("2. Rocker UP", "Made (filled); back to the columns, THEM up next", lg(BASE + [True])),
-        ("3. HOLD rocker centre 0.5s", "Undo: cursor steps back and clears that rock", lg(BASE)),
-        ("4. Hold DOWN, then DOWN", "Rock fills with an X", lg(BASE + [False])),
+    def league(shots, focus="players", active=3, scrolling=False):
+        return screen.league_screen(LEAGUE_STONES, shots, LEAGUE_ME, active, focus=focus, scrolling=scrolling)
+
+    sheet("Logging a shot in League", [
+        ("1. Hold down for 0.7s", "Enter time history", league(BASE, active=1, scrolling=True)),
+        ("2. Release and hold down again", "Focus moves to your rocks", league(BASE, "rocks", 1)),
+        ("3. Press up", "Log a made shot and return to the columns", league(BASE + [True])),
+        ("4. Hold the middle for 1s", "Undo the shot and move the cursor back", league(BASE)),
     ], DOCS / "rocker-storyboard.png", cols=2)
+
+
+def main():
+    LOGO.mkdir(parents=True, exist_ok=True)
+    wm = logo.wordmark()
+    wm.save(LOGO / "stoprock-logo.png")
+    logo.device_logo().save(LOGO / "stoprock-logo-176px-1bit.png")
+    print("wrote", (LOGO / "stoprock-logo.png").relative_to(ROOT))
+    render_sheets(wm)
 
 
 if __name__ == "__main__":

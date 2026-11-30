@@ -25,7 +25,7 @@ enum class Refresh : uint8_t { Partial, FastScreen, Full };
 // Push the region r of c to the screen and wait for its refresh to finish.
 void show(const stoprock::Canvas& c, stoprock::Rect r, Refresh refresh);
 
-void tone(uint16_t hz, uint8_t volume);  // volume is a percentage of the original buzzer drive
+void tone(uint16_t hz, uint16_t drive);  // thousandths of the original buzzer drive
 void led(bool on);
 
 // Battery charge 0-100, or -1 if unknown.
@@ -40,9 +40,15 @@ void clockSet(uint32_t unixSeconds);
 // real-time clock chip. The clock audit watches for it to tick over.
 bool rtcSeconds(uint32_t* seconds);
 
-// Light sleep until a button is pressed or wakeAtUs (esp_timer time; -1 = none) passes.
-// Returns false if this board doesn't sleep (the app then just idles).
-bool lightSleep(int64_t wakeAtUs);
+enum class SleepContext : uint8_t { Menu, Game };
+enum class SleepWake : uint8_t { Unsupported, Timer, Input, Rejected, Failed };
+struct SleepResult {
+    SleepWake wake = SleepWake::Unsupported;
+    int64_t sleptUs = 0;  // elapsed around a successful sleep call
+};
+
+// Light sleep until an input for this context or the deadline (esp_timer time; -1 = none).
+SleepResult lightSleep(int64_t wakeAtUs, SleepContext context);
 
 // A console command from somewhere other than the USB serial port (the simulator's page sends them
 // on its second port, e.g. "games" for its Export button). False if none is waiting.

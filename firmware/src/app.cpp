@@ -5,11 +5,15 @@
 #include <esp_core_dump.h>
 #include <esp_system.h>
 #include <esp_timer.h>
+#include <nvs.h>
 #include <nvs_flash.h>
 #include <time.h>
 
+#include <atomic>
+
 #include "board.h"
 #include "databank.h"
+#include "refresh_schedule.h"
 #include "screens.h"
 #include "shots.h"
 #include "startup_menu.h"
@@ -32,17 +36,17 @@ constexpr int64_t kMoveHintUs = 350000;       // "Moving time" 0.35s into a hold
 constexpr int64_t kPowerHoldUs = 3 * kSec;
 constexpr int64_t kOffHintUs = kSec / 2;       // "Keep holding to turn off" from then (a timing click is quicker)
 constexpr int64_t kDoublePressUs = 400000;     // two rocker presses within 0.4s: a double press
-constexpr int64_t kFocusHoldUs = kSec / 2;     // league: hold rocker down (up from your rocks) to move the focus
+constexpr int64_t kFocusHoldUs = kSec / 2;     // hold rocker up on the rocks to return to the timing columns
 constexpr int64_t kMoveStepUs = kSec;          // holding up moves the newest time this often (first at 1s)
 constexpr int64_t kScrollModeHoldUs = 700000;  // hold down to browse or log rocks, hold up to return
-constexpr int64_t kAwakeAfterPressUs = 2 * kSec;    // stay awake this long after a rocker press
+constexpr int64_t kAwakeAfterPressUs = kSec / 4;    // minimum awake window after a rocker press
+constexpr int64_t kSerialWindowUs = 2 * kSec;
 constexpr int64_t kAwakeAfterWakeUs = 40000;        // time to confirm the button that woke us
 constexpr int64_t kAuditEveryUs = 10 * 60 * kSec;   // clock audit sample interval
 // Switch off after 2 hours with no press: a game is about that long, and someone who times only a
 // stone or two in the last end mustn't lose the game to it. Light sleep costs little more meanwhile.
 constexpr int64_t kPowerOffUs = 2 * 60 * 60 * kSec;
 constexpr int64_t kCleanAfterHhUs = 15 * kSec;  // the ghost-clean waits this long after an H2H: time to read it
-constexpr uint8_t kStonesPerClean = 4;         // ghost-clearing full refresh after every 4th timed stone
 #ifdef STOPROCK_BOARD_EMU
 // Simulator: react to the battery slider quickly.
 constexpr int64_t kBatteryCheckUs = 2 * kSec;
@@ -66,6 +70,20 @@ constexpr Note kBasicError[] = {{kError[0].hz, kError[0].ms, 5}};
 
 // The Sounds page's settings (kept as "sounds"): muted, and each kind's level.
 SoundSettings soundSettings;
+ScreenRotation screenRotation = ScreenRotation::Deg0;
+
+void reportScreenRotation() {
+    Serial.printf("screen rotation: %u\n", rotationIndex(screenRotation) * 90u);
+}
+
+// Keep earlier/left on the viewer's upper or left rocker end.
+board::Button orientedRocker(board::Button button) {
+    if (screenRotation == ScreenRotation::Deg180 || screenRotation == ScreenRotation::Deg270) {
+        if (button == board::kUp) return board::kDown;
+        if (button == board::kDown) return board::kUp;
+    }
+    return button;
+}
 
 struct Sound {
     const Note* notes = nullptr;
@@ -204,6 +222,12 @@ int64_t followAt = -1;
 int64_t lastRockerPress = -kSec; // when the rocker centre was last pressed (for a double press)
 
 TimingEngine timing;
+struct SideClick {
+    Outcome outcome;
+    uint32_t stoneRevision;
+};
+SideClick sideClick{};
+uint32_t stoneRevision = 0;  // changes whenever a different stone becomes the newest
 bool h2hOnly() { return h2hSwitchAt < 0 && stoneStart >= 0 && timing.state() == TimingState::Started; }
 ShotLog shots;
 Stone stones[kMaxStones];
@@ -225,7 +249,9 @@ void addEntry(Entry e) {
 
 int64_t lastActivity = 0;
 int64_t sleepAt = 0;
-int64_t refreshAt = -1;          // after every 4th stone: a ghost-clearing full refresh
+bool longSerialWindow = false;
+uint8_t refreshInterval = kDefaultRefreshInterval;
+RefreshSchedule refreshSchedule;
 constexpr int64_t kTipUs = 5 * kSec;
 constexpr int64_t kBasicIntroUs = 20 * kSec;
 int64_t tipUntil = -1;           // the switch-on tip shows until then
@@ -243,7 +269,6 @@ int64_t pageTipUntil = -1;
 int64_t cardDismissAt = -1;
 bool offHint = false;            // "Keep holding to turn off": the side button held, not yet 3s
 bool moveHint = false;           // "Keep holding to move time": rocker up (or down) held to move a time, till let go
-uint8_t stonesSinceClean = 0;
 
 // Sleeping while a stone is timed (setting "sleeptiming", default on). Light sleep stops the
 // main crystal, so time asleep is counted by the chip's less precise backup clock. The clock
@@ -251,6 +276,13 @@ uint8_t stonesSinceClean = 0;
 bool sleepWhileTiming = true;
 int64_t sleptUs = 0;            // total time in light sleep since switch-on (chip timer)
 int64_t sleptAtAnchor = 0;      // sleptUs at the click the current interval is measured from
+uint32_t sleepRejects = 0;
+uint32_t sleepFailures = 0;
+
+void countSleepResult(board::SleepResult sleep) {
+    if (sleep.wake == board::SleepWake::Rejected) ++sleepRejects;
+    if (sleep.wake == board::SleepWake::Failed) ++sleepFailures;
+}
 
 struct ClockAudit {
     uint32_t gameId = 0;
@@ -338,22 +370,46 @@ void printCrashes() {
 class NvsStore : public KeyValueStore {
 public:
     bool begin() {
-        if (p_.begin("bank", false, "games")) return true;
-        // Never-used or unreadable partition: format it once and try again.
-        nvs_flash_erase_partition("games");
-        return p_.begin("bank", false, "games");
+        esp_err_t err = nvs_flash_init_partition("games");
+        if (err == ESP_OK) err = nvs_open_from_partition("games", "bank", NVS_READWRITE, &handle_);
+        ready_ = err == ESP_OK;
+        if (!ready_) Serial.printf("databank: cannot open games partition: %s\n", esp_err_to_name(err));
+        return ready_;
     }
+    bool available() const { return ready_; }
     size_t get(const char* key, void* buf, size_t len) override {
-        if (!p_.isKey(key)) return 0;
-        const size_t n = p_.getBytesLength(key);
-        if (n == 0 || n > len) return 0;
-        return p_.getBytes(key, buf, n);
+        if (!ready_) return 0;
+        const esp_err_t err = nvs_get_blob(handle_, key, buf, &len);
+        if (err == ESP_OK) return len;
+        if (err != ESP_ERR_NVS_NOT_FOUND)
+            Serial.printf("databank: cannot read %s: %s\n", key, esp_err_to_name(err));
+        return 0;
     }
-    bool put(const char* key, const void* data, size_t len) override { return p_.putBytes(key, data, len) == len; }
-    bool remove(const char* key) override { return p_.remove(key); }
+    StoreWrite put(const char* key, const void* data, size_t len) override {
+        if (!ready_) return StoreWrite::Failed;
+        esp_err_t err = nvs_set_blob(handle_, key, data, len);
+        if (err == ESP_ERR_NVS_NOT_ENOUGH_SPACE) {
+            Serial.printf("databank: no space to save %s\n", key);
+            return StoreWrite::NoSpace;
+        }
+        if (err == ESP_OK) err = nvs_commit(handle_);
+        if (err == ESP_OK) return StoreWrite::Saved;
+        Serial.printf("databank: cannot save %s: %s\n", key, esp_err_to_name(err));
+        return StoreWrite::Failed;
+    }
+    bool remove(const char* key) override {
+        if (!ready_) return false;
+        esp_err_t err = nvs_erase_key(handle_, key);
+        if (err == ESP_ERR_NVS_NOT_FOUND) return true;
+        if (err == ESP_OK) err = nvs_commit(handle_);
+        if (err == ESP_OK) return true;
+        Serial.printf("databank: cannot remove %s: %s\n", key, esp_err_to_name(err));
+        return false;
+    }
 
 private:
-    Preferences p_;
+    nvs_handle_t handle_ = 0;
+    bool ready_ = false;
 };
 NvsStore bankStore;
 Databank bank(bankStore);
@@ -365,7 +421,9 @@ void newGame() {
     const uint8_t perEnd = rules().shotsPerEnd > 2 ? rules().shotsPerEnd : 2;  // competition logs none
     shots.setCapacity(8 * perEnd);  // 8 ends
     focus = Focus::Players;
-    stoneStart = -1;
+    timing.reset();
+    sideClick = {};
+    stoneStart = h2hSwitchAt = -1;
     gameStartUs = esp_timer_get_time();
     entryCount = 0;
     timeHistory = {};
@@ -379,10 +437,7 @@ void newGame() {
     cardDismissAt = -1;
     stoneCount = 0;
     basicScroll = 0;
-    // Switching on draws with the fast waveform (no mode switch before the first click), which can
-    // leave the wake screen or menu ghosting: the first ghost-clearing refresh comes after the first
-    // stone, between stones, then every kStonesPerClean as usual.
-    stonesSinceClean = kStonesPerClean - 1;
+    refreshSchedule.reset(refreshInterval);
     Serial.printf("game: new, %s mode\n", modeName(mode));
 }
 
@@ -403,7 +458,7 @@ uint16_t toStored(int32_t hundredths) {
 }
 
 // ------------------------------------------------------------------ display task
-enum class MenuPage : uint8_t { Modes, Tutorials, Slide, Sounds };
+enum class MenuPage : uint8_t { Modes, Tutorials, Slide, Preferences, Sounds, Screen, Refreshes, Count };
 
 struct Model {
     GameMode mode = GameMode::League;
@@ -424,7 +479,9 @@ struct Model {
     StartupMenuSelection menuSelection;
     GameMode tutorialMode = GameMode::Basic;
     uint8_t tutorialPage = 0;
+    ScreenRotation rotation = ScreenRotation::Deg0;
     SoundSettings sounds;   // the Sounds page
+    uint8_t refreshInterval = kDefaultRefreshInterval;
     board::Refresh refresh = board::Refresh::Partial;
     Tip tip = Tip::None;    // a box over the times: the switch-on tip, or "Keep holding to undo"
     Waiting waiting = Waiting::None;  // a stone being timed: the stopwatch shows where its time will go
@@ -437,12 +494,15 @@ TaskHandle_t displayTaskHandle;
 // True from a model change until the screen shows it: the app doesn't sleep (or switch off) till then.
 // Set and cleared under modelLock, with modelSeq telling the display task whether it has shown the
 // latest (a change made while it was drawing the one before means another pass).
-volatile bool displayBusy = false;
+std::atomic<bool> displayBusy{false};
 uint32_t modelSeq = 0;
 
-void publish(void (*edit)(Model&)) {
+template <typename Edit>
+void publish(board::Refresh refresh, Edit edit) {
     xSemaphoreTake(modelLock, portMAX_DELAY);
     edit(model);
+    // Keep the strongest queued refresh when a newer snapshot arrives before it can be drawn.
+    if (refresh > model.refresh) model.refresh = refresh;
     ++modelSeq;
     displayBusy = true;
     xSemaphoreGive(modelLock);
@@ -450,7 +510,7 @@ void publish(void (*edit)(Model&)) {
 }
 
 void displayTask(void*) {
-    static Canvas shown, next;
+    static Canvas shown, next, rotated;
     shown.clear();
     for (;;) {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
@@ -462,33 +522,49 @@ void displayTask(void*) {
         xSemaphoreGive(modelLock);
 
         if (m.off) {
-            drawOffPage(next, m.offBattery, m.offGamesLeft);
+            drawOffPage(next, m.offBattery, m.offGamesLeft, m.rotation);
         } else if (m.menu) {
-            if (m.menuPage == MenuPage::Slide) drawTutorial(next, m.tutorialMode, m.tutorialPage);
+            if (m.menuPage == MenuPage::Slide) drawTutorial(next, m.tutorialMode, m.tutorialPage, m.rotation);
             else if (m.menuPage == MenuPage::Sounds) drawSoundsMenu(next, m.sounds, m.menuSelection);
+            else if (m.menuPage == MenuPage::Screen) drawScreenMenu(next, m.rotation, m.menuSelection);
+            else if (m.menuPage == MenuPage::Refreshes) drawRefreshMenu(next, m.refreshInterval, m.menuSelection);
+            else if (m.menuPage == MenuPage::Preferences)
+                drawStartupMenu(next, kPreferencesMenuItems, kPreferencesMenuCount, m.menuSelection, kPreferencesHeading);
             else if (m.menuPage == MenuPage::Tutorials)
                 drawStartupMenu(next, kTutorialMenuItems, kTutorialMenuCount, m.menuSelection, kTutorialsHeading);
             else drawStartupMenu(next, kStartupMenuItems, kStartupMenuCount, m.menuSelection);
         } else if (m.mode == GameMode::Basic) {
-            drawBasic(next, m.stones, m.stoneCount, m.warning, m.tip, m.waiting, m.basicScroll);
+            drawBasic(next, m.stones, m.stoneCount, m.warning, m.tip, m.waiting, m.basicScroll, m.rotation);
         } else if (m.mode == GameMode::Competition) {
             drawCompetition(next, m.stones, m.stoneCount, m.me, m.activeCol, m.warning, m.tip,
-                            m.waiting, m.history);
+                            m.waiting, m.history, m.rotation);
         } else if (m.mode == GameMode::Coach) {
             if (m.page == 0)
                 drawCoachTimer(next, m.stones, m.stoneCount, m.shots, m.waiting, m.activeCol, m.tip, m.focus, m.history);
             else drawCoachRocks(next, m.stones, m.stoneCount, m.shots, m.waiting, m.tip, m.focus);
         } else {
             drawLeague(next, m.stones, m.stoneCount, m.shots, m.me, m.activeCol, m.warning, m.tip,
-                       m.waiting, m.focus, m.history);
+                       m.waiting, m.focus, m.history, m.rotation);
+        }
+        const Canvas* frame = &next;
+        if (m.rotation != ScreenRotation::Deg0) {
+            rotated.rotateFrom(next, m.rotation);
+            frame = &rotated;
         }
         const int64_t t0 = esp_timer_get_time();
-        const Rect update = m.refresh == board::Refresh::Partial ? next.diff(shown) : Rect{0, 0, Canvas::W, Canvas::H};
-        if (!update.empty()) board::show(next, update, m.refresh);
+        const Rect update = m.refresh == board::Refresh::Partial ? frame->diff(shown) : Rect{0, 0, Canvas::W, Canvas::H};
+        if (!update.empty()) {
+            // Put the off page on the screen before switching to the ghost-clearing waveform.
+            if (m.off) {
+                board::show(*frame, update, board::Refresh::FastScreen);
+                Serial.println("display: off page sent with fast refresh");
+            }
+            board::show(*frame, update, m.refresh);
+        }
         const char* refreshName = m.refresh == board::Refresh::FastScreen ? "fast screen" :
                                   m.refresh == board::Refresh::Full ? "full" : "partial";
         Serial.printf("display: %s %lld ms\n", refreshName, (esp_timer_get_time() - t0) / 1000);
-        shown = next;
+        shown = *frame;
         xSemaphoreTake(modelLock, portMAX_DELAY);
         const bool more = modelSeq != seq;  // changed while drawing: another pass (publish() notified)
         if (!more) displayBusy = false;
@@ -498,8 +574,6 @@ void displayTask(void*) {
 
 // Copy the app's state into the screen model. Shots are held back while a stone is timed.
 void syncModel(board::Refresh refresh = board::Refresh::Partial) {
-    static board::Refresh requestedRefresh;
-    requestedRefresh = refresh;
     if (rules().columns) {  // the timeline, from the throw order (by the clock, or the stone under way)
         const int64_t at = timing.active() && stoneStart >= 0 ? stoneStart : esp_timer_get_time();
         uint8_t left;
@@ -507,15 +581,10 @@ void syncModel(board::Refresh refresh = board::Refresh::Partial) {
         uint8_t cycle[kCoachColumns];
         timelineCycle(seat(), timelineRight, cycle);
         if (activeCol == cycle[0] || activeCol == cycle[1] || activeCol == cycle[2]) timelineSide = 0;
-        timeHistory.timeline = true;
+        timeHistory.arranged = true;
         timeHistory.hiddenSide = timelineColumns(seat(), timelineRight, activeCol, timelineSide, timeHistory.visible);
-    }
-    if (rules().columns) {
-        timeHistory.first = firstVisibleTimeColumn(timeHistory.first, activeCol, columns());
         if (timeHistory.offset > 0) {
-            uint8_t shown[kVisibleTimeColumns];
-            historyColumns(timeHistory, activeCol, columns(), shown);
-            const int limit = historyScrollLimit(stones, stoneCount, seat(), shown);
+            const int limit = historyScrollLimit(stones, stoneCount, seat(), timeHistory.visible);
             if (timeHistory.offset > limit) timeHistory.offset = limit;
         }
     }
@@ -523,8 +592,9 @@ void syncModel(board::Refresh refresh = board::Refresh::Partial) {
         const int most = stoneCount + (timing.state() == TimingState::Started ? 1 : 0) - 4;
         if (basicScroll > (most > 0 ? most : 0)) basicScroll = most > 0 ? most : 0;
     }
-    publish([](Model& m) {
+    publish(refresh, [](Model& m) {
         m.mode = mode;
+        m.rotation = screenRotation;
         m.page = coachPage;
         m.me = myPosition;
         m.activeCol = activeCol;
@@ -536,9 +606,6 @@ void syncModel(board::Refresh refresh = board::Refresh::Partial) {
         m.warning = lowBattery;
         m.off = false;
         m.menu = false;
-        // Timing may update the queued frame before the display task takes it: keep the strongest
-        // refresh asked for (Partial < FastScreen < Full), so a pending ghost-clean isn't lost.
-        if (requestedRefresh > m.refresh) m.refresh = requestedRefresh;
         const Tip switchOn = mode == GameMode::Basic ? Tip::BasicIntro : Tip::SwitchOn;
         m.tip = offHint ? Tip::PowerOff : undoHint ? Tip::Undo : moveHint ? Tip::Move :
                 pageTipUntil >= 0 ? Tip::Page : tipWaiting || tipUntil >= 0 ? switchOn : Tip::None;
@@ -558,6 +625,7 @@ void pushStone(Stone s) {
     s.player = rules().columns ? columnPlayer(seat(), activeCol) : Stone::kNoPlayer;
     stoneGuess = rules().columns ? columnPlayer(seat(), order.predict(stoneStart)) : Stone::kNoPlayer;
     addStone(stones, stoneCount, kMaxStones, s);
+    ++stoneRevision;
     addEntry(Entry::Stone);
     if (rules().columns) order.place(activeCol, stoneStart);
     manualCursor = false;
@@ -578,6 +646,20 @@ void focusTo(Focus f) { focus = rocksPage() ? Focus::Rocks : f; }
 
 // The next time the cursor may move on by itself, from now.
 void planFollow(int64_t now) { followAt = rules().columns ? order.nextChange(now) : -1; }
+
+bool followsVisibleCursor() {
+    return !timeHistory.scrolling && !rocksPage() && !manualCursor && !timing.active();
+}
+
+void setCoachPage(uint8_t page) {
+    const bool returningToTimes = rocksPage() && page == 0;
+    coachPage = page;
+    if (returningToTimes && followAt >= 0 && followsVisibleCursor()) {
+        const int64_t now = esp_timer_get_time();
+        cursorToNext(now);
+        planFollow(now);
+    }
+}
 
 // The throw order moved on between stones: the cursor on whoever's next, and when it may move on.
 void reaim(int64_t now) {
@@ -606,11 +688,11 @@ void planRocksFocus() {
 
 void closeStone(int64_t now) {
     board::led(false);
+    h2hSwitchAt = -1;
     sleepAt = now;
 }
 
-// A timed stone finished (with an H2H, or a B2H only). Every kStonesPerClean-th stone gets a
-// ghost-clearing full refresh at the safe moment, delay after it closed.
+// A timed stone finished (with an H2H, or a B2H only). Schedule a full refresh when due.
 void countTimedStone(int64_t now, int64_t delay) {
     // The cursor goes on whoever throws next.
     cursorToNext();
@@ -624,8 +706,7 @@ void countTimedStone(int64_t now, int64_t delay) {
         focusTo(f);
         planRocksFocus();
     }
-    // every kStonesPerClean-th stone: a ghost-clearing full refresh once it's safe
-    if (++stonesSinceClean >= kStonesPerClean) refreshAt = now + delay;
+    refreshSchedule.stoneFinished(now, delay);
 }
 
 // A B2H or H2H was measured: note how much of it the chip spent asleep, for the clock audit.
@@ -670,28 +751,30 @@ void handleOutcome(const Outcome& o, int64_t now) {
         syncModel();  // back to awaiting the B2H, if it had moved on
         break;
     case TimingEvent::BH:
+        h2hSwitchAt = -1;  // the stopwatch has already moved to the H2H box
         noteResult(o.us);
         pushStone(Stone{toHundredths(o.us), -1});
+        Serial.printf("timing: B2H %.2f\n", o.us / 1e6);
+        syncModel();  // the panel can refresh while the RTC and flash are accessed below
         bank.addStone(toStored(stones[0].bh), StoneTimes::kNoTime, board::clockNow(), stones[0].player, stoneGuess,
                       secondsIn(stoneStart));
-        Serial.printf("timing: B2H %.2f\n", o.us / 1e6);
-        syncModel();
         break;
-    case TimingEvent::HH:
+    case TimingEvent::HH: {
         noteResult(o.us);
-        if (o.hadBh && stoneCount > 0) {
-            stones[0].hh = toHundredths(o.us);
-            bank.setLastHogToHog(toStored(stones[0].hh), board::clockNow());
-        } else {
-            pushStone(Stone{-1, toHundredths(o.us)});
-            bank.addStone(StoneTimes::kNoTime, toStored(stones[0].hh), board::clockNow(), stones[0].player,
-                          stoneGuess, secondsIn(stoneStart));
-        }
+        const int32_t hh = toHundredths(o.us);
+        const bool completesBh = o.hadBh && stoneCount > 0;
+        if (completesBh) stones[0].hh = hh;
+        else pushStone(Stone{-1, hh});
         Serial.printf("timing: H2H %.2f\n", o.us / 1e6);
         closeStone(now);
         countTimedStone(now, kCleanAfterHhUs);
         syncModel();
+        const uint32_t savedAt = board::clockNow();
+        if (completesBh) bank.setLastHogToHog(toStored(hh), savedAt);
+        else bank.addStone(StoneTimes::kNoTime, toStored(hh), savedAt, stones[0].player, stoneGuess,
+                           secondsIn(stoneStart));
         break;
+    }
     case TimingEvent::IgnoredTooSoon:
         Serial.println("timing: too soon after B2H, ignored");
         break;
@@ -777,29 +860,33 @@ void printAudit(const ClockAudit& a, bool current) {
     const double sleptS = (a.sleptLast - a.slept0) / 1e6;
     const double ppm = sleptS > 1 ? errMs * 1000.0 / sleptS : 0;               // error per second asleep
     const double asleepPct = a.resultUs > 0 ? 100.0 * a.resultSleptUs / a.resultUs : 0;
+    char sleepStats[68] = {};
+    if (current) snprintf(sleepStats, sizeof sleepStats, ",\"sleep_rejects\":%lu,\"sleep_failures\":%lu",
+                          static_cast<unsigned long>(sleepRejects), static_cast<unsigned long>(sleepFailures));
     Serial.printf("{\"current\":%s,\"game\":%lu,\"sleep_while_timing\":%s,\"samples\":%lu,"
                   "\"span_s\":%.0f,\"slept_s\":%.0f,\"timer_minus_rtc_ms\":%.1f,\"sleep_clock_ppm\":%.0f,"
-                  "\"results\":%lu,\"results_asleep_pct\":%.1f,\"est_error_ms_15s_h2h\":%.1f}\n",
+                  "\"results\":%lu,\"results_asleep_pct\":%.1f,\"est_error_ms_15s_h2h\":%.1f%s}\n",
                   current ? "true" : "false", static_cast<unsigned long>(a.gameId),
                   a.sleepWhileTiming ? "true" : "false", static_cast<unsigned long>(a.samples), span, sleptS,
                   errMs, ppm, static_cast<unsigned long>(a.results), asleepPct,
-                  15.0 * (asleepPct / 100.0) * ppm / 1000.0);
+                  15.0 * (asleepPct / 100.0) * ppm / 1000.0, sleepStats);
 }
 
 // ------------------------------------------------------------------ power
 void showOffPageAndPowerOff() {
-    static int battery, gamesLeft;
-    battery = board::batteryPercent();
-    bank.endGame(battery, board::clockNow());
-    gamesLeft = bank.gamesLeft(battery, kMinGameSecondsForBattery);
-    auditSampleNow();
+    const int battery = board::batteryPercent();
+    const bool gameStarted = gameStartUs > 0;
+    if (gameStarted) bank.endGame(battery, board::clockNow());
+    const int gamesLeft = bank.gamesLeft(battery, kMinGameSecondsForBattery);
     Serial.println("power: off");
-    publish([](Model& m) {
+    publish(board::Refresh::Full, [battery, gamesLeft](Model& m) {
         m.off = true;
+        m.rotation = screenRotation;
         m.offBattery = battery;
         m.offGamesLeft = gamesLeft;
-        m.refresh = board::Refresh::Full;
     });
+    // A clock sample can wait for the next RTC second. Start the screen update first.
+    if (gameStarted) auditSampleNow();
     while (displayBusy) delay(10);
     board::led(false);
     board::tone(0, 0);
@@ -843,33 +930,31 @@ void playPreview(SoundKind k) {
 // choose (round and round), the rocker's middle starts the one selected. The side button held 3s
 // switches off as always (once it's been let go after switching on).
 GameMode chooseMode() {
-    static StartupMenuSelection selection, tutorialSelection, soundSelection;
-    static MenuPage page;
-    static GameMode tutorialMode;
-    static uint8_t tutorialPage;
-    static bool full;
-    // the mode itself is kept (not its place in the menu, which may change); competition the first time
+    struct MenuState {
+        MenuPage page = MenuPage::Modes;
+        StartupMenuSelection selections[static_cast<uint8_t>(MenuPage::Count)];
+        GameMode tutorialMode = GameMode::Basic;
+        uint8_t tutorialPage = 0;
+
+        StartupMenuSelection& selection() { return selections[static_cast<uint8_t>(page)]; }
+    } menu;
+    // Store the mode itself, so inserting menu items can't change the selection on wake.
     const uint8_t last = prefs.getUChar("menumode", static_cast<uint8_t>(GameMode::Competition));
-    selection = {};
-    selection.select(menuIndex(static_cast<GameMode>(last)), kStartupMenuCount);
-    tutorialSelection = {};
-    soundSelection = {};
-    page = MenuPage::Modes;
-    auto show = [](bool f) {
-        full = f;
-        publish([](Model& m) {
+    menu.selection().select(menuIndex(static_cast<GameMode>(last)), kStartupMenuCount);
+    const auto show = [&menu](board::Refresh refresh = board::Refresh::Partial) {
+        publish(refresh, [&menu](Model& m) {
             m.menu = true;
-            m.menuPage = page;
-            m.menuSelection = page == MenuPage::Modes ? selection
-                              : page == MenuPage::Sounds ? soundSelection : tutorialSelection;
+            m.menuPage = menu.page;
+            m.menuSelection = menu.selection();
+            m.rotation = screenRotation;
             m.sounds = soundSettings;
-            m.tutorialMode = tutorialMode;
-            m.tutorialPage = tutorialPage;
+            m.refreshInterval = refreshInterval;
+            m.tutorialMode = menu.tutorialMode;
+            m.tutorialPage = menu.tutorialPage;
             m.off = false;
-            if (full && m.refresh < board::Refresh::FastScreen) m.refresh = board::Refresh::FastScreen;
         });
     };
-    show(true);
+    show(board::Refresh::FastScreen);
     Serial.println("menu: choose a mode");
     const board::Button rocker[3] = {board::kUp, board::kPress, board::kDown};
     bool down[3] = {}, seen[3] = {};  // debounced state, and the previous sample
@@ -878,90 +963,131 @@ GameMode chooseMode() {
     for (;;) {
         const int64_t now = esp_timer_get_time();
         sound.update(now);
+        bool rockerHeld = false;
         for (int i = 0; i < 3; ++i) {
             const bool raw = board::held(rocker[i]);
+            rockerHeld |= raw;
             const bool pressed = raw && seen[i] && !down[i];  // two samples, 10 ms apart: not a bounce
             seen[i] = raw;
             if (raw == down[i] || (raw && !pressed)) continue;
             down[i] = raw;
             if (!raw) continue;
             lastInput = now;
-            const int dir = rocker[i] == board::kUp ? -1 : 1;
+            const board::Button button = orientedRocker(rocker[i]);
+            const int dir = button == board::kUp ? -1 : 1;
+            StartupMenuSelection& list = menu.selection();
+            MenuPage& page = menu.page;
+            if (page == MenuPage::Screen || page == MenuPage::Refreshes) {
+                sound.play(kClick, SoundKind::Click);
+                const bool screen = page == MenuPage::Screen;
+                if (button != board::kPress) {
+                    list.select(list.selected + dir, screen ? kScreenMenuCount : kRefreshMenuCount);
+                } else if (list.selected != 0) {
+                    page = MenuPage::Preferences;
+                } else if (screen) {
+                    const uint8_t next = (rotationIndex(screenRotation) + 1) % kScreenRotationCount;
+                    screenRotation = static_cast<ScreenRotation>(next);
+                    prefs.putUChar("rotation", next);
+                    reportScreenRotation();
+                    show(board::Refresh::FastScreen);
+                    continue;
+                } else {
+                    const uint8_t next = nextRefreshInterval(refreshInterval);
+                    if (prefs.putUChar("refreshrocks", next) != 0) refreshInterval = next;
+                    else Serial.println("refresh: could not save interval");
+                }
+                show();
+                continue;
+            }
             if (page == MenuPage::Sounds) {
-                // All sounds: on / muted. A sound: its next level, played as a preview. Back: the modes.
-                if (rocker[i] != board::kPress) {
+                // All sounds: on / muted. A sound: its next level, played as a preview.
+                if (button != board::kPress) {
                     sound.play(kClick, SoundKind::Click);
-                    soundSelection.select(soundSelection.selected + dir, kSoundMenuCount);
-                } else if (soundSelection.selected == 0) {
+                    list.select(list.selected + dir, kSoundMenuCount);
+                } else if (list.selected == 0) {
                     soundSettings.muted = !soundSettings.muted;
                     if (!soundSettings.muted) sound.play(kClick, SoundKind::Click);
                     saveSoundSettings();
-                } else if (soundSelection.selected <= kSoundKinds) {
-                    const auto k = static_cast<SoundKind>(soundSelection.selected - 1);
+                } else if (list.selected <= kSoundKinds) {
+                    const auto k = static_cast<SoundKind>(list.selected - 1);
                     soundSettings.step(k);
                     playPreview(k);
                     saveSoundSettings();
                 } else {
                     sound.play(kClick, SoundKind::Click);
-                    page = MenuPage::Modes;
+                    page = MenuPage::Preferences;
                 }
-                show(false);
+                show();
                 continue;
             }
             sound.play(kClick, SoundKind::Click);
             if (page == MenuPage::Slide) {
-                if (rocker[i] == board::kPress) page = MenuPage::Tutorials;
+                if (button == board::kPress) page = MenuPage::Tutorials;
                 else {
-                    const int next = tutorialPage + dir;
+                    const int next = menu.tutorialPage + dir;
                     // past either end (the first card shows no Back, the last no Next): the list
-                    if (next < 0 || next >= tutorialPageCount(tutorialMode)) page = MenuPage::Tutorials;
-                    else tutorialPage = next;
+                    if (next < 0 || next >= tutorialPageCount(menu.tutorialMode)) page = MenuPage::Tutorials;
+                    else menu.tutorialPage = next;
                 }
-                show(false);
+                show();
                 continue;
             }
             const bool tutorials = page == MenuPage::Tutorials;
-            StartupMenuSelection& list = tutorials ? tutorialSelection : selection;
-            if (rocker[i] == board::kPress) {
-                const StartupMenuItem& item = tutorials ? kTutorialMenuItems[list.selected] : kStartupMenuItems[list.selected];
+            const bool preferences = page == MenuPage::Preferences;
+            const StartupMenuItem* items = tutorials ? kTutorialMenuItems :
+                                           preferences ? kPreferencesMenuItems : kStartupMenuItems;
+            const int count = tutorials ? kTutorialMenuCount : preferences ? kPreferencesMenuCount : kStartupMenuCount;
+            if (button == board::kPress) {
+                const StartupMenuItem& item = items[list.selected];
                 if (item.action == StartupMenuAction::Tutorials) page = MenuPage::Tutorials;
+                else if (item.action == StartupMenuAction::Preferences) page = MenuPage::Preferences;
                 else if (item.action == StartupMenuAction::Sounds) {
                     page = MenuPage::Sounds;
-                    soundSelection = {};
-                }
-                else if (item.action == StartupMenuAction::Back) page = MenuPage::Modes;
+                    menu.selection() = {};
+                } else if (item.action == StartupMenuAction::Screen) {
+                    page = MenuPage::Screen;
+                    menu.selection() = {};
+                } else if (item.action == StartupMenuAction::Refreshes) {
+                    page = MenuPage::Refreshes;
+                    menu.selection() = {};
+                } else if (item.action == StartupMenuAction::Back) page = MenuPage::Modes;
                 else if (tutorials) {
-                    tutorialMode = item.mode;
-                    tutorialPage = 0;
+                    menu.tutorialMode = item.mode;
+                    menu.tutorialPage = 0;
                     page = MenuPage::Slide;
                 } else {
                     Serial.printf("menu: %s\n", modeName(item.mode));
                     return item.mode;
                 }
             } else {
-                list.select(list.selected + dir, tutorials ? kTutorialMenuCount : kStartupMenuCount);
+                list.select(list.selected + dir, count);
             }
-            show(false);
+            show();
         }
-        if (board::held(board::kSide)) {
+        const bool sideHeld = board::held(board::kSide);
+        if (sideHeld) {
             if (sideLetGo && sideSince < 0) sideSince = now;
             if (sideSince >= 0 && now - sideSince >= kPowerHoldUs) showOffPageAndPowerOff();
         } else {
             sideLetGo = true;
             sideSince = -1;
         }
-        if (now - lastInput >= kMenuIdleUs) showOffPageAndPowerOff();
+        const int64_t idleDeadline = lastInput + kMenuIdleUs;
+        if (now >= idleDeadline) showOffPageAndPowerOff();
+        if (!rockerHeld && !sideHeld && !displayBusy && !sound.playing()) {
+            const auto sleep = board::lightSleep(idleDeadline, board::SleepContext::Menu);
+            countSleepResult(sleep);
+            if (sleep.sleptUs > 0) continue;
+        }
         delay(10);
     }
 }
 
 void activity(int64_t now) {
     lastActivity = now;
-    if (sleepAt < now + kAwakeAfterPressUs) sleepAt = now + kAwakeAfterPressUs;
+    const int64_t awakeUntil = now + (longSerialWindow ? kSerialWindowUs : kAwakeAfterPressUs);
+    if (sleepAt < awakeUntil) sleepAt = awakeUntil;
 }
-
-// The side button's last click, for taking it back when that press turns out to be a power-off hold.
-Outcome sideClick;
 
 void setScrollMode(bool scrolling) {
     timeHistory.scrolling = scrolling;
@@ -974,7 +1100,7 @@ void onTimingPress(int64_t t, uint8_t b) {
     const bool wasOnRocks = rules().focus && focus == Focus::Rocks;
     if (wasScrolling) setScrollMode(false);
     if (wasOnRocks) {
-        if (rocksPage()) coachPage = 0;
+        if (rocksPage()) setCoachPage(0);
         focusTo(Focus::Players);
         rocksFocusAt = -1;
         Serial.println("focus: players (timing)");
@@ -985,10 +1111,10 @@ void onTimingPress(int64_t t, uint8_t b) {
         }
     }
     const Outcome o = timing.click(t);
-    if (b == board::kSide) sideClick = o;
     if (o.event == TimingEvent::IgnoredTooSoon) playError();
     else sound.play(kClick, SoundKind::Click);
     handleOutcome(o, t);
+    if (b == board::kSide) sideClick = {o, stoneRevision};
     if ((wasScrolling || wasOnRocks) && o.event == TimingEvent::IgnoredTooSoon) syncModel();
     // Nothing to wait for between clicks: sleep as soon as the beep and screen are done.
     if (sleepWhileTiming || !timing.active()) sleepAt = t;
@@ -1015,16 +1141,12 @@ void onShot(bool made) {
     if (!timing.active()) syncModel();
 }
 
-// Hold the rocker centre: undo the newest entry, a time or a shot, whichever came last (again every
-// 0.5s while held). A stone being timed is cancelled first: if it has its B2H, that time goes too.
-// The throw order steps back with it. Returns false when there was nothing to undo.
 // Cancel the stone being timed. Returns true if its B2H is the newest entry, to be undone too
 // (not if something, a coach's shot, was logged since).
 bool cancelTiming(int64_t now) {
     const bool newestIsIt = timing.state() == TimingState::WaitingHH && entryCount > 0 &&
                             entries[entryCount - 1] == Entry::Stone;
     timing.reset();
-    h2hSwitchAt = -1;
     closeStone(now);
     Serial.println("timing: cancelled");
     return newestIsIt;
@@ -1042,6 +1164,7 @@ void undoEntry(int64_t now) {
             memmove(&stones[0], &stones[1], sizeof(Stone) * (stoneCount - 1));
             --stoneCount;
         }
+        ++stoneRevision;
         bank.removeLastStone(board::clockNow());
         Serial.println("undo: time");
     }
@@ -1051,6 +1174,7 @@ void undoEntry(int64_t now) {
     if (rules().focus) planRocksFocus();
 }
 
+// Hold the rocker centre for 1s to undo, repeating once a second while held.
 bool onUndo() {
     const int64_t now = esp_timer_get_time();
     undoHint = false;  // the screen update below clears it
@@ -1076,25 +1200,29 @@ bool onUndo() {
 // that timing would never give a time). A stone it started (or
 // restarted) is cancelled; a B2H it logged goes with its stone; an H2H it logged goes, the stone
 // keeping its B2H if it had one.
-void takeBackSideClick() {
+void takeBackSideClick(int64_t pressedAt) {
+    const TimingEvent event = sideClick.outcome.event;
+    const bool hadBh = sideClick.outcome.hadBh;
+    const bool sameStone = sideClick.stoneRevision == stoneRevision;
+    sideClick = {};
     const int64_t now = esp_timer_get_time();
-    const TimingEvent e = sideClick.event;
-    const bool hadBh = sideClick.hadBh;
-    sideClick = Outcome();
-    if (e == TimingEvent::Started || e == TimingEvent::Restarted || e == TimingEvent::BH) {
-        if (timing.active() && cancelTiming(now) && e == TimingEvent::BH) undoEntry(now);
-        reaim(now);
-    } else if (e == TimingEvent::HH) {
-        if (hadBh) {  // the stone goes back to its B2H only
-            if (stoneCount > 0) stones[0].hh = -1;
+
+    if (event == TimingEvent::Started || event == TimingEvent::Restarted || event == TimingEvent::BH) {
+        if (!timing.anchoredAt(pressedAt)) return;  // another button may already have restarted timing
+        if (cancelTiming(now) && event == TimingEvent::BH) undoEntry(now);
+    } else if (event == TimingEvent::HH && sameStone && stoneCount > 0) {
+        if (hadBh) {
+            stones[0].hh = -1;
             bank.setLastHogToHog(StoneTimes::kNoTime, board::clockNow());
         } else if (entryCount > 0 && entries[entryCount - 1] == Entry::Stone) {
-            undoEntry(now);  // an H2H-only stone: it goes
+            undoEntry(now);
+        } else {
+            return;
         }
-        reaim(now);
     } else {
         return;
     }
+    reaim(now);
     sound.play(kUndo, SoundKind::Undo);
     Serial.println("timing: side click taken back (it was the start of a power-off hold)");
 }
@@ -1103,7 +1231,7 @@ void takeBackSideClick() {
 void switchPage() {
     singleClickAt = -1;
     if (timeHistory.scrolling) setScrollMode(false);
-    coachPage ^= 1;
+    setCoachPage(coachPage ^ 1);
     focus = coachPage == 1 ? Focus::Rocks : Focus::Players;
     rocksFocusAt = -1;
     Serial.printf("coach: page %d\n", coachPage + 1);
@@ -1147,9 +1275,7 @@ void scrollBasic(int dir) {
 }
 
 void scrollTimeHistory(int dir) {
-    uint8_t shown[kVisibleTimeColumns];
-    historyColumns(timeHistory, activeCol, columns(), shown);
-    const int limit = historyScrollLimit(stones, stoneCount, seat(), shown);
+    const int limit = historyScrollLimit(stones, stoneCount, seat(), timeHistory.visible);
     const int to = timeHistory.offset + dir;
     if (to < 0 || to > limit) { playError(); return; }
     timeHistory.offset = to;
@@ -1183,7 +1309,7 @@ void movePlayer(int dir) {
     syncModel();
 }
 
-// Rocker up held on the columns: the newest time moves a column left every 0.7s, wrapping.
+// Rocker up held on the columns: the newest time moves a column left every 1s, wrapping.
 // Returns false when there's no time to move.
 bool stepMove() {
     const int col = stoneCount > 0 ? playerColumn(seat(), stones[0].player) : -1;
@@ -1219,7 +1345,7 @@ void finishMove() {
 
 // Holding up on the rocks brings the rocker back to the timing columns.
 void setFocus(Focus f) {
-    if (f == Focus::Players && rocksPage()) coachPage = 0;
+    if (f == Focus::Players && rocksPage()) setCoachPage(0);
     focus = f;
     rocksFocusAt = -1;
     sound.play(kClick, SoundKind::Click);
@@ -1309,8 +1435,16 @@ void onPress(uint8_t b, int64_t t) {
     if (dismissPosition) syncModel();
 }
 
-void pollButtons(int64_t now) {
-    // timing buttons: edges from the interrupt, confirmed by the level 15 ms later
+// kButtonCount means neither timing button has an edge awaiting debounce.
+uint8_t firstPendingTimingButton() {
+    const ButtonState& top = buttons[board::kTop];
+    const ButtonState& side = buttons[board::kSide];
+    if (top.pending && (!side.pending || top.pendingT <= side.pendingT)) return board::kTop;
+    return side.pending ? board::kSide : board::kButtonCount;
+}
+
+// Returns the next unconfirmed timing edge, which may still belong to the current stone.
+int64_t pollButtons(int64_t now) {
     Edge e;
     while (xQueueReceive(edgeQueue, &e, 0) == pdTRUE) {
         ButtonState& s = buttons[e.button];
@@ -1318,27 +1452,30 @@ void pollButtons(int64_t now) {
     }
     for (uint8_t b = 0; b < board::kButtonCount; ++b) {
         ButtonState& s = buttons[b];
-        const bool raw = board::held(static_cast<board::Button>(b));
+        const bool raw = board::held(orientedRocker(static_cast<board::Button>(b)));
         if (raw != s.rawDown) { s.rawDown = raw; s.rawSince = now; }
-        const bool stable = now - s.rawSince >= kStableUs;
+    }
 
-        if (isTimingButton(b)) {
-            if (s.pending && now - s.pendingT >= kConfirmUs) {
-                s.pending = false;
-                if (raw) onPress(b, s.pendingT);  // the press time is the edge, not now
-            }
-            if (s.down && !raw && stable) {
-                s.down = false;
-                if (b == board::kSide && offHint) {  // let go before 3s: stays on (the click was taken back)
-                    offHint = false;
-                    syncModel();
-                }
-            }
-        } else {
-            if (stable && raw && !s.down) onPress(b, s.rawSince);
-            if (stable && !raw && s.down) {
-                onRelease(b);
-                s.down = false;
+    uint8_t pending = firstPendingTimingButton();
+    while (pending != board::kButtonCount) {
+        ButtonState& s = buttons[pending];
+        if (now - s.pendingT < kConfirmUs) break;
+        s.pending = false;
+        if (s.rawDown) onPress(pending, s.pendingT);
+        pending = firstPendingTimingButton();
+    }
+
+    for (uint8_t b = 0; b < board::kButtonCount; ++b) {
+        ButtonState& s = buttons[b];
+        const bool raw = s.rawDown;
+        const bool stable = now - s.rawSince >= kStableUs;
+        if (stable && !isTimingButton(b) && raw && !s.down) onPress(b, s.rawSince);
+        if (stable && !raw && s.down) {
+            if (!isTimingButton(b)) onRelease(b);
+            s.down = false;
+            if (b == board::kSide && offHint) {
+                offHint = false;
+                syncModel();
             }
         }
 
@@ -1359,12 +1496,12 @@ void pollButtons(int64_t now) {
                 activity(now);
                 if (!onUndo()) s.holdFired = true;
             }
-            if (b == board::kSide && !offHint && now - s.downSince >= kOffHintUs) {
+            if (b == board::kSide && raw && !offHint && now - s.downSince >= kOffHintUs) {
                 offHint = true;
-                takeBackSideClick();  // a power-off hold, not a timing click: the stopwatch goes now
+                takeBackSideClick(s.downSince);
                 syncModel();
             }
-            if (b == board::kSide && now - s.downSince >= kPowerHoldUs) {
+            if (b == board::kSide && raw && now - s.downSince >= kPowerHoldUs) {
                 s.holdFired = true;
                 offHint = false;
                 showOffPageAndPowerOff();
@@ -1417,6 +1554,7 @@ void pollButtons(int64_t now) {
             }
         }
     }
+    return pending == board::kButtonCount ? -1 : buttons[pending].pendingT;
 }
 
 // Databank export, framed so an app can parse it: "@GAMES n", n JSON lines, "@END".
@@ -1455,8 +1593,7 @@ void runCommand(const char* buf) {
                       static_cast<unsigned long>(bank.syncedId()), static_cast<unsigned long>(bank.current().id),
                       Databank::kVersion);
     } else if (!strcmp(buf, "erase-all yes")) {
-        bank.eraseAll();
-        Serial.println("@ERASED");
+        Serial.println(bankStore.available() && bank.eraseAll() ? "@ERASED" : "databank: erase incomplete");
     } else if (!strcmp(buf, "audit")) {
         ClockAudit history[kAuditHistory] = {};
         if (prefs.getBytesLength("audits") == sizeof history) prefs.getBytes("audits", history, sizeof history);
@@ -1469,6 +1606,10 @@ void runCommand(const char* buf) {
         sleepWhileTiming = !strcmp(buf + 12, "on");
         prefs.putBool("sleeptim", sleepWhileTiming);
         Serial.printf("sleep while timing: %s\n", sleepWhileTiming ? "on" : "off");
+    } else if (!strcmp(buf, "serialwindow on") || !strcmp(buf, "serialwindow off")) {
+        longSerialWindow = !strcmp(buf, "serialwindow on");
+        prefs.putBool("serialwin", longSerialWindow);
+        Serial.printf("long serial window: %s\n", longSerialWindow ? "on" : "off");
     } else if (!strcmp(buf, "sounds")) {
         saveSoundSettings();  // prints them
     } else if (!strcmp(buf, "sounds mute") || !strcmp(buf, "sounds on")) {
@@ -1510,7 +1651,8 @@ void runCommand(const char* buf) {
         printCrashes();
     } else if (buf[0]) {
         Serial.println("commands: t <unix seconds> | s | games | games new | game <id> | ack <id> | bank | "
-                       "erase-all yes | audit | crash | crash clear | sleeptiming on|off | sounds [mute|on] | n (new game) | "
+                       "erase-all yes | audit | crash | crash clear | sleeptiming on|off | serialwindow on|off | "
+                       "sounds [mute|on] | n (new game) | "
                        "o (power off) | mode basic|competition|league|coach | page");
     }
 }
@@ -1518,12 +1660,18 @@ void runCommand(const char* buf) {
 void serialCommands() {
     static char buf[48];
     static uint8_t len = 0;
+    bool received = false;
     while (Serial.available()) {
         const char c = static_cast<char>(Serial.read());
+        received = true;
         if (c != '\n' && c != '\r') { if (len < sizeof buf - 1) buf[len++] = c; continue; }
         buf[len] = 0;
         len = 0;
         runCommand(buf);
+    }
+    if (received) {
+        const int64_t awakeUntil = esp_timer_get_time() + kSerialWindowUs;
+        if (sleepAt < awakeUntil) sleepAt = awakeUntil;
     }
     static char other[48];
     if (board::command(other, sizeof other)) runCommand(other);
@@ -1542,17 +1690,21 @@ void setup() {
     prefs.begin("stoprock", false);
     noteCrashes();
     sleepWhileTiming = prefs.getBool("sleeptim", true);
+    longSerialWindow = prefs.getBool("serialwin", false);
     myPosition = prefs.getUChar("mypos", 0) % 4;
+    const uint8_t savedRotation = prefs.getUChar("rotation", 0);
+    if (savedRotation < kScreenRotationCount) screenRotation = static_cast<ScreenRotation>(savedRotation);
+    reportScreenRotation();
     loadSoundSettings(prefs);
-    if (!bankStore.begin()) Serial.println("databank: no \"games\" partition, games won't be kept");
-    bank.begin();
+    refreshInterval = refreshIntervalOrDefault(prefs.getUChar("refreshrocks", kDefaultRefreshInterval));
+    if (bankStore.begin()) bank.begin();
     // The simulator's first start is "off": the off page, until the side button switches it on (a
     // restart, picking the mode as below). Never on the CoreInk.
     if (board::startsOff()) showOffPageAndPowerOff();
     // The mode: the rocker held while the side button switches the device on picks it (down league,
     // up coach, middle competition); otherwise the menu.
-    if (board::heldAtStart(board::kDown)) mode = GameMode::League;
-    else if (board::heldAtStart(board::kUp)) mode = GameMode::Coach;
+    if (board::heldAtStart(orientedRocker(board::kDown))) mode = GameMode::League;
+    else if (board::heldAtStart(orientedRocker(board::kUp))) mode = GameMode::Coach;
     else if (board::heldAtStart(board::kPress)) mode = GameMode::Competition;
     else mode = chooseMode();
     prefs.putUChar("menumode", static_cast<uint8_t>(mode));  // selected in the menu next time
@@ -1561,7 +1713,7 @@ void setup() {
     // A button already held at start-up (the side button used to switch on) is neither a
     // press nor a hold: it does nothing until it has been let go.
     for (uint8_t b = 0; b < board::kButtonCount; ++b) {
-        const bool held = board::held(static_cast<board::Button>(b));
+        const bool held = board::held(orientedRocker(static_cast<board::Button>(b)));
         buttons[b].rawDown = buttons[b].down = held;
         buttons[b].holdFired = held;
     }
@@ -1570,6 +1722,7 @@ void setup() {
 
     const int64_t now = esp_timer_get_time();
     activity(now);
+    sleepAt = now + kSerialWindowUs;  // time to enable diagnostics at startup
     syncModel(board::Refresh::FastScreen);
     auditStart(esp_timer_get_time());  // first clock audit sample
     nextAuditAt = esp_timer_get_time() + kAuditEveryUs;
@@ -1579,20 +1732,12 @@ void setup() {
 void loop() {
     int64_t now = esp_timer_get_time();
     if (basicIntroClearing && !displayBusy) basicIntroClearing = false;
-    pollButtons(now);
-    handleOutcome(timing.poll(now), now);
+    const int64_t pendingClick = pollButtons(now);
+    handleOutcome(timing.poll(now, pendingClick), now);
     sound.update(now);
     serialCommands();
 
-    // between stones: a ghost-clearing full refresh every kStonesPerClean stones. If the next
-    // stone has already started, it waits for that stone to end, which schedules it again.
-    if (refreshAt >= 0 && now >= refreshAt) {
-        refreshAt = -1;
-        if (!timing.active()) {
-            stonesSinceClean = 0;
-            syncModel(board::Refresh::Full);
-        }
-    }
+    if (refreshSchedule.poll(now, timing.active())) syncModel(board::Refresh::Full);
 
     // Start the tutorial or position tip's timer once its frame has finished refreshing.
     if (tipWaiting && !displayBusy) {
@@ -1632,15 +1777,14 @@ void loop() {
         pageTipUntil = -1;
         syncModel();
     }
-    if (!timeHistory.scrolling && followAt >= 0 && now >= followAt) {
+    const bool followVisible = followsVisibleCursor();
+    if (followVisible && followAt >= 0 && now >= followAt) {
         planFollow(now);
-        if (!timing.active() && !manualCursor) {
-            const uint8_t col = order.predict(now);
-            if (col != activeCol) {
-                activeCol = col;
-                Serial.printf("timing: next up by the clock, column %d\n", activeCol + 1);
-                syncModel();
-            }
+        const uint8_t col = order.predict(now);
+        if (col != activeCol) {
+            activeCol = col;
+            Serial.printf("timing: next up by the clock, column %d\n", activeCol + 1);
+            syncModel();
         }
     }
     if (!timeHistory.scrolling && rocksFocusAt >= 0 && now >= rocksFocusAt) {  // your throw: ready to log it
@@ -1674,29 +1818,35 @@ void loop() {
     const bool mayTime = !timing.active() || sleepWhileTiming;
     if (mayTime && !displayBusy && !anyDown && !sound.playing() && !auditWaiting && now >= sleepAt) {
         int64_t wake = lastActivity + kPowerOffUs;
+        const int64_t refreshAt = refreshSchedule.deadline();
         if (refreshAt >= 0 && refreshAt < wake) wake = refreshAt;
         if (tipUntil >= 0 && tipUntil < wake) wake = tipUntil;
         if (!timeHistory.scrolling && rocksFocusAt >= 0 && rocksFocusAt < wake) wake = rocksFocusAt;
-        if (!timeHistory.scrolling && followAt >= 0 && followAt < wake) wake = followAt;
+        if (followVisible && followAt >= 0 && followAt < wake) wake = followAt;
         if (h2hSwitchAt >= 0 && h2hSwitchAt < wake) wake = h2hSwitchAt;
         if (singleClickAt >= 0 && singleClickAt < wake) wake = singleClickAt;
         if (pageTipUntil >= 0 && pageTipUntil < wake) wake = pageTipUntil;
         if (cardDismissAt >= 0 && cardDismissAt < wake) wake = cardDismissAt;
         if (nextAuditAt < wake) wake = nextAuditAt;
         if (timing.active() && timing.deadline() + 1000 < wake) wake = timing.deadline() + 1000;
-        const int64_t before = esp_timer_get_time();
-        if (board::lightSleep(wake)) {
+        const auto sleep = board::lightSleep(wake, board::SleepContext::Game);
+        if (sleep.wake != board::SleepWake::Unsupported) {
             now = esp_timer_get_time();
-            sleptUs += now - before;
-            // A timing button that woke us: its press time is the wake-up time.
-            for (uint8_t b : {board::kTop, board::kSide}) {
-                if (board::held(static_cast<board::Button>(b)) && !buttons[b].pending) {
+            countSleepResult(sleep);
+            sleptUs += sleep.sleptUs;
+            // A button can arrive around the same time as a timer wake or reject sleep.
+            bool heldOnWake = false;
+            for (uint8_t b = 0; b < board::kButtonCount; ++b) {
+                if (!board::held(static_cast<board::Button>(b))) continue;
+                heldOnWake = true;
+                if (isTimingButton(b) && !buttons[b].pending) {
                     lastEdge[b] = now;
                     buttons[b].pending = true;
                     buttons[b].pendingT = now;
                 }
             }
-            sleepAt = now + kAwakeAfterWakeUs;
+            const bool timerOnly = sleep.wake == board::SleepWake::Timer && !heldOnWake;
+            sleepAt = timerOnly ? now : now + kAwakeAfterWakeUs;
             return;
         }
     }

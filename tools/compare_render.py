@@ -40,9 +40,26 @@ def main():
                                 ("sounds-muted", mixed, True)):
         for i in range(len(screen.SOUND_NAMES) + 2):
             refs[f"{name}{i}"] = screen.sounds_menu(i, levels, muted)
-    for mode, name in enumerate(tutorials.MODES):
-        for page in range(tutorials.page_count(mode)):
-            refs[f"tutorial-{name.lower()}-{page + 1:02d}"] = tutorials.page_image(mode, page)
+    for i in range(len(screen.PREFERENCES_MENU_ITEMS)):
+        refs[f"preferences{i}"] = screen.preferences_menu(i)
+    for angle in screen.ROTATIONS:
+        def add_rotated(name, img):
+            refs[f"{name}-r{angle}"] = img.rotate(-angle)
+
+        add_rotated("screen", screen.screen_menu(angle))
+        add_rotated("screen-back", screen.screen_menu(angle, selected=1))
+        for interval in screen.REFRESH_INTERVALS:
+            add_rotated(f"refresh-{interval}", screen.refresh_menu(interval))
+        add_rotated("refresh-back", screen.refresh_menu(8, selected=1))
+        add_rotated("off-page", screen.off_page(84, 11, angle))
+        add_rotated("basic-intro", screen.basic_intro(angle))
+        position = screen.competition_screen([], 1, 0, tip=True)
+        if angle:
+            screen.position_tip(position, 1, angle)
+        add_rotated("position", position)
+        for mode, name in enumerate(tutorials.MODES):
+            for page in range(tutorials.page_count(mode)):
+                add_rotated(f"tutorial-{name.lower()}-{page + 1:02d}", tutorials.page_image(mode, page, angle))
     refs["coach1-tip"] = screen.coach_timer_screen([], [], tip=True)
     refs["competition-undo"] = screen.competition_screen(ls, lme, lact, tip="undo")
     refs["league-undo"] = screen.league_screen(ls, shots, lme, lact, tip="undo")
@@ -77,7 +94,6 @@ def main():
     refs["coach1-history"] = screen.coach_timer_screen(cs, [True, False, True, True, False, True], active=4,
                                                        scroll=2, scrolling=True)
     refs["competition-them-right"] = screen.competition_screen(ls, lme, 3)
-    refs["competition-columns-right"] = screen.competition_screen(ls, lme, lact, first_column=1)
     refs["competition-history"] = screen.competition_screen(ls, lme, 3, scroll=2, scrolling=True)
     refs["competition-history-top"] = screen.competition_screen(ls, lme, 3, scrolling=True)
     refs["competition-battery"] = screen.competition_screen(ls, lme, lact, low_battery=True)

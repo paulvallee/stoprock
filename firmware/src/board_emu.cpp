@@ -137,7 +137,7 @@ void show(const stoprock::Canvas& c, stoprock::Rect r, Refresh refresh) {
     Serial.write(reinterpret_cast<const uint8_t*>(buf), n);
 }
 
-void tone(uint16_t hz, uint8_t volume) { Serial.printf("@TONE %u %u\n", hz, volume); }
+void tone(uint16_t hz, uint16_t drive) { Serial.printf("@TONE %u %u.%u\n", hz, drive / 10u, drive % 10u); }
 void led(bool on) { Serial.printf("@LED %d\n", on ? 1 : 0); }
 
 int batteryPercent() {
@@ -153,7 +153,7 @@ void clockSet(uint32_t unixSeconds) {
     clockIsSet = true;
 }
 
-bool lightSleep(int64_t) { return false; }
+SleepResult lightSleep(int64_t, SleepContext) { return {}; }
 bool rtcSeconds(uint32_t*) { return false; }  // no real-time clock chip  // the emulator doesn't model light sleep on the S3
 
 void powerOff() {

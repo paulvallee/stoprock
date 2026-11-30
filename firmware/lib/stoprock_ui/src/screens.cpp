@@ -1,6 +1,8 @@
 // Port of tools/mockups/screen.py. Keep the two in step: the mockups are the reference.
 #include "screens.h"
 
+#include <algorithm>
+
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -109,11 +111,10 @@ void dsegNumber(Canvas& c, int32_t hundredths, double x0, double x1, double y0, 
     c.text(f, pyRound(xd + dot + gap - bf.l), pyRound(y), fp, black);
 }
 
-// DSEG7 16 px digits packed by their ink and a % sign drawn to match, centred in the box.
-void bigPercent(Canvas& c, int pct, double x0, double x1, double y0, double y1) {
+// DSEG7 digits packed by their ink and a % sign drawn to match, centred in the box.
+void bigPercent(Canvas& c, const Font& f, int pct, double x0, double x1, double y0, double y1) {
     char n[4];
     snprintf(n, sizeof n, "%d", pct < 0 ? 0 : pct > 100 ? 100 : pct);
-    const Font& f = kFontDseg16;
     const int len = static_cast<int>(strlen(n));
     InkBox boxes[3];
     int t = 1000, b = -1000, inkw = 0;
@@ -124,7 +125,7 @@ void bigPercent(Canvas& c, int pct, double x0, double x1, double y0, double y1) 
         if (boxes[i].b > b) b = boxes[i].b;
         inkw += boxes[i].r - boxes[i].l;
     }
-    const int dh = b - t, pw = pyRound(dh * 0.6), q = 3;
+    const int dh = b - t, ph = dh > 16 ? 16 : dh, pw = pyRound(ph * 0.6), q = 3;
     const int gap = len > 2 ? 2 : 3;
     const double total = inkw + gap * len + pw;
     double x = (x0 + x1 - total) / 2;
@@ -134,14 +135,14 @@ void bigPercent(Canvas& c, int pct, double x0, double x1, double y0, double y1) 
         c.text(f, pyRound(x - boxes[i].l), pyRound(ytop - t), one);
         x += (boxes[i].r - boxes[i].l) + gap;
     }
-    const int px = pyRound(x), py = pyRound(ytop);
+    const int px = pyRound(x), py = pyRound((y0 + y1 - ph) / 2);
     c.fillRect(px, py, px + q - 1, py + q - 1);
-    c.fillRect(px + pw - q, py + dh - q, px + pw - 1, py + dh - 1);
+    c.fillRect(px + pw - q, py + ph - q, px + pw - 1, py + ph - 1);
     const Sprite* slash = nullptr;
     for (uint8_t i = 0; i < kPercentSlashCount; ++i)
-        if (kPercentSlashes[i].digitHeight == dh) slash = kPercentSlashes[i].sprite;
+        if (kPercentSlashes[i].height == ph) slash = kPercentSlashes[i].sprite;
     if (slash) c.sprite(*slash, px, py);
-    else c.line(px + pw - 1, py, px, py + dh - 1, 2);
+    else c.line(px + pw - 1, py, px, py + ph - 1, 2);
 }
 
 void hline(Canvas& c, int x0, int x1, int y, int width = 1) { c.fillRect(x0, y, x1, y + width - 1); }
@@ -149,41 +150,26 @@ void vline(Canvas& c, int x, int y0, int y1, int width = 1) { c.fillRect(x, y0, 
 
 }  // namespace
 
-// 11 px pie: a 1-px ring and, inside a 1-px gap, a wedge filled clockwise from 12 o'clock.
-static void drawPie(Canvas& c, int cx, int cy, int pct) {
-    for (int dy = -6; dy <= 6; ++dy) {
-        for (int dx = -6; dx <= 6; ++dx) {
-            const int d2 = dx * dx + dy * dy;
-            if (d2 > 20 && d2 <= 30) {
-                c.set(cx + dx, cy + dy);
-            } else if (d2 <= 13 && pct > 0) {  // 1-px gap between wedge and ring
-                double a = atan2(static_cast<double>(dx), static_cast<double>(-dy));
-                if (a < 0) a += 2 * M_PI;
-                if (pct >= 100 || a < pct / 100.0 * 2 * M_PI) c.set(cx + dx, cy + dy);
-            }
-        }
-    }
-}
-
-void drawOffPage(Canvas& c, int battery, int gamesLeft) {
+void drawOffPage(Canvas& c, int battery, int gamesLeft, ScreenRotation rotation) {
     c.clear();
-    c.blit(kOffPage, 0, 0);
+    c.blit(*kOffPages[rotationIndex(rotation)], 0, 0);
     if (battery < 0) return;
     if (battery > 100) battery = 100;
 
-    // The empty lower-left area under the curve leaves the wake arrow untouched.
-    c.fillRect(12, 182, 27, 191);
-    c.fillRect(13, 183, 26, 190, false);
-    c.fillRect(28, 185, 29, 188);
+    // Leave space for the lower-left arrow at 270°.
+    const int x = rotation == ScreenRotation::Deg270 ? 67 : 12;
+    c.fillRect(x, 182, x + 15, 191);
+    c.fillRect(x + 1, 183, x + 14, 190, false);
+    c.fillRect(x + 16, 185, x + 17, 188);
     const int fill = (battery * 12 + 50) / 100;
-    if (fill > 0) c.fillRect(14, 184, 13 + fill, 189);
+    if (fill > 0) c.fillRect(x + 2, 184, x + 1 + fill, 189);
 
     char label[24];
     if (gamesLeft < 0) snprintf(label, sizeof label, "%d%% charged", battery);
     else if (gamesLeft == 0) snprintf(label, sizeof label, "Charge soon");
     else if (gamesLeft == 1) snprintf(label, sizeof label, "~1 game left");
     else snprintf(label, sizeof label, "~%d games left", gamesLeft);
-    c.text(kFontMenuDetail, 36, 179, label);
+    c.text(kFontMenuDetail, x + 24, 179, label);
 }
 
 // ------------------------------------------------------------------ start-up modes
@@ -211,8 +197,8 @@ void focusBox(Canvas& c, int x0, int y0, int x1, int y1) {
 constexpr int COMP_MID = 92;
 // No labels: B2H is black on white, H2H white on black, as in the columns.
 constexpr int kTimesY1 = 44;  // the newest stone large in y 0-44 (2 px line under it)
-constexpr int GRID_LABEL_Y0 = 46, GRID_LABEL_Y1 = 57;
-constexpr int kLinesTop = 59;   // the columns' first line
+constexpr int GRID_LABEL_Y0 = 46;
+constexpr int kHistoryScrollTrackTop = 61;
 constexpr int kCoachTimesY0 = 4;  // coach: the newest stone's digits start under the page marks (y 1-4)
 
 // The current stone across both halves, centred: B2H black on white, H2H white on its black half
@@ -287,10 +273,17 @@ static void tooltip(Canvas& c, const char* const* lines, int n, int top, int bot
 }
 
 // Cover just the player history. The latest times and the lower strip stay visible.
-static void switchOnTip(Canvas& c, uint8_t me) {
-    c.fillRect(0, kHintTop, W - 1, kHintTop + kPositionCard.h - 1, false);
-    c.blit(kPositionCard, 0, kHintTop);
-    c.blit(kPositionTitles[me % 4], 8, kHintTop + 28);
+static void switchOnTip(Canvas& c, uint8_t me, ScreenRotation rotation) {
+    const Bitmap& card = *kPositionCards[rotationIndex(rotation)];
+    if (rotation == ScreenRotation::Deg0) {
+        c.fillRect(0, kHintTop, W - 1, kHintTop + card.h - 1, false);
+        c.blit(card, 0, kHintTop);
+        c.blit(kPositionTitles[me % 4], 8, kHintTop + 28);
+    } else {
+        c.clear();
+        c.blit(card, 0, 0);
+        c.blit(kPositionTitles[me % 4], rotation == ScreenRotation::Deg180 ? 35 : 19, 78);
+    }
 }
 
 // While the rocker centre is held, before the undo (1s): the hold does something. tip says which:
@@ -339,10 +332,10 @@ static void badgeStrip(Canvas& c, const char* name, bool lowBattery, const char*
 // being timed with no time yet has a row of its own at the top, with the stopwatch; one awaiting its
 // H2H has the stopwatch in its H2H cell.
 void drawBasic(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery, Tip tip, Waiting waiting,
-               int scroll) {
+               int scroll, ScreenRotation rotation) {
     c.clear();
     if (tip == Tip::BasicIntro) {
-        c.blit(kBasicIntro, 0, 0);
+        c.blit(*kBasicIntros[rotationIndex(rotation)], 0, 0);
         return;
     }
     const int strip = H - TIP_H, rowH = (H - TIP_H) / 4, kRows = 4;
@@ -383,7 +376,7 @@ void drawBasic(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery, T
 constexpr int kHistorySplits = 4;
 constexpr int kHistoryMargin = 4;
 constexpr int kHistoryBarHeight = 3;
-constexpr int kThemLinesTop = 67;
+constexpr int kHistoryLinesTop = 67;
 
 static int columnScrollLimit(const Stone* stones, int count, uint8_t player) {
     int splits = 0;
@@ -417,12 +410,6 @@ int8_t timelineColumns(uint8_t seat, uint8_t right, uint8_t active, int8_t side,
     return start == 1 ? -1 : 1;
 }
 
-void historyColumns(const TimeHistoryView& view, uint8_t active, uint8_t total, uint8_t out[kVisibleTimeColumns]) {
-    const uint8_t first = firstVisibleTimeColumn(view.first, active, total);
-    for (uint8_t slot = 0; slot < kVisibleTimeColumns; ++slot)
-        out[slot] = view.timeline ? view.visible[slot] : first + slot;
-}
-
 int historyScrollLimit(const Stone* stones, uint8_t count, uint8_t me, const uint8_t visible[kVisibleTimeColumns]) {
     int limit = 0;
     for (uint8_t slot = 0; slot < kVisibleTimeColumns; ++slot) {
@@ -447,23 +434,20 @@ static void timingColumnBar(Canvas& c, uint8_t firstColumn, uint8_t columns, int
 
 static void drawTimingHistory(Canvas& c, const Stone* stones, uint8_t count, uint8_t me,
                               uint8_t active, TimeHistoryView history, int end, bool framed = false) {
-    if (!history.timeline) {  // no arrangement given (the render samples): the cursor's teammate on the right
+    if (!history.arranged) {  // no arrangement given (the render samples): the cursor's teammate on the right
         const uint8_t them = themColumn(me);
         const uint8_t right = active == them ? 1 : active;
         history.hiddenSide = timelineColumns(me, right, active, 0, history.visible);
-        history.timeline = true;
     }
     constexpr int columnWidth = (W - 2 * kHistoryMargin) / kVisibleTimeColumns;
     const uint8_t total = columnCount(me);
-    uint8_t shown[kVisibleTimeColumns];
-    historyColumns(history, active, total, shown);
-    const bool timeline = history.timeline;
+    const uint8_t* shown = history.visible;
     const int bottom = end - kHistoryBarHeight;
     int scroll = history.scrolling ? history.offset : 0;
     if (history.scrolling) {
         const int limit = historyScrollLimit(stones, count, me, shown);
         if (scroll > limit) scroll = limit;
-        const int trackTop = kLinesTop + 2, trackBottom = bottom - 4;
+        const int trackTop = kHistoryScrollTrackTop, trackBottom = bottom - 4;
         const int track = framed ? 3 : W - 2;
         if (limit > 0) {
             constexpr int thumbHeight = 10;
@@ -475,36 +459,22 @@ static void drawTimingHistory(Canvas& c, const Stone* stones, uint8_t count, uin
         }
     }
 
+    const int pitch = (bottom - kHistoryLinesTop) / kHistorySplits;
+    const int height = std::min(pitch - 3, 23);
+    const SegFont digits{height, 14, 3, 2, 3, true, true};
+    const SegFont longDigits{height, 11, 3, 2, 3, true, true};
     for (uint8_t slot = 0; slot < kVisibleTimeColumns; ++slot) {
         const uint8_t column = shown[slot];
         const int left = kHistoryMargin + slot * columnWidth;
         const int right = left + columnWidth;
         const uint8_t player = columnPlayer(me, column);
-        const bool theirs = player == kThem;
         const bool focused = column == active;
-        if (timeline) {  // every header alike: bold Spleen 12x24, the cursor's inverted
-            const char* name = theirs ? "THEM" : kPositions[player];
-            if (focused) c.fillRect(left + (slot ? 1 : 0), GRID_LABEL_Y0, right - 1, kThemLinesTop - 1);
-            const int x = (left + right - (12 * static_cast<int>(strlen(name)) + 1)) / 2;
-            for (int dx = 0; dx < 2; ++dx) c.text(kFontSpleen12x24, x + dx, GRID_LABEL_Y0 - 2, name, !focused);
-        } else if (theirs) {
-            if (focused) c.fillRect(left, GRID_LABEL_Y0, W - 1, kThemLinesTop - 1);
-            textInBox(c, kFontSpleen16x32, "THEM", left, W, GRID_LABEL_Y0, kThemLinesTop,
-                      kCentre, 0, !focused);
-        } else {
-            const char* name = kPositions[player];
-            if (focused) c.fillRect(left, GRID_LABEL_Y0, right - 1, GRID_LABEL_Y1);
-            c.text(kFontSpleen6x12, (left + right - 6 * static_cast<int>(strlen(name))) / 2,
-                   GRID_LABEL_Y0, name, !focused);
-        }
+        const char* name = player == kThem ? "THEM" : kPositions[player];
+        if (focused) c.fillRect(left + (slot ? 1 : 0), GRID_LABEL_Y0, right - 1, kHistoryLinesTop - 1);
+        const int x = (left + right - (12 * static_cast<int>(strlen(name)) + 1)) / 2;
+        for (int dx = 0; dx < 2; ++dx) c.text(kFontSpleen12x24, x + dx, GRID_LABEL_Y0 - 2, name, !focused);
         if (slot > 0) vline(c, left, GRID_LABEL_Y0, bottom - 1);
 
-        const int linesTop = theirs || timeline ? kThemLinesTop : kLinesTop;
-        const int pitch = (bottom - linesTop) / kHistorySplits;
-        const int maxHeight = theirs || timeline ? 23 : 24;
-        const int height = pitch - 3 < maxHeight ? pitch - 3 : maxHeight;
-        const SegFont digits{height, 14, 3, 2, 3, true, true};
-        const SegFont longDigits{height, 11, 3, 2, 3, true, true};
         // Every column skips the same number of splits, so the rows stay a like distance back in
         // each; a column with fewer splits runs out (blank rows) rather than holding its oldest.
         int skip = scroll;
@@ -516,7 +486,7 @@ static void drawTimingHistory(Canvas& c, const Stone* stones, uint8_t count, uin
                 const int32_t value = values[half];
                 if (value < 0) continue;
                 if (skip > 0) { --skip; continue; }
-                const int y = linesTop + row++ * pitch;
+                const int y = kHistoryLinesTop + row++ * pitch;
                 if (half == 1) c.fillRect(left + 2, y, right - 2, y + pitch - 2);
                 char label[12];
                 formatTime(value, label, sizeof label);
@@ -527,25 +497,24 @@ static void drawTimingHistory(Canvas& c, const Stone* stones, uint8_t count, uin
     }
     // the bar: a segment a column, thick for the three shown; the timeline's thin one is the side the
     // fourth column is on (press that way to show it)
-    if (timeline) timingColumnBar(c, total == 4 && history.hiddenSide > 0 ? 0 : 1, total, bottom);
-    else timingColumnBar(c, shown[0], total, bottom);
+    timingColumnBar(c, total == 4 && history.hiddenSide > 0 ? 0 : 1, total, bottom);
 }
 
 void drawCompetition(Canvas& c, const Stone* stones, uint8_t count, uint8_t me, uint8_t activeCol,
-                     bool lowBattery, Tip tip, Waiting waiting, TimeHistoryView history) {
+                     bool lowBattery, Tip tip, Waiting waiting, TimeHistoryView history, ScreenRotation rotation) {
     c.clear();
     const int strip = H - TIP_H;
     timesTop(c, stones, count, waiting, COMP_MID);
     drawTimingHistory(c, stones, count, me, activeCol, history, strip);
     badgeStrip(c, "COMPETITION", lowBattery, history.scrolling ? "SCROLL MODE" : nullptr);
     c.fillRect(0, strip, W - 1, strip, false);
-    if (tip == Tip::SwitchOn) switchOnTip(c, me);
+    if (tip == Tip::SwitchOn) switchOnTip(c, me, rotation);
     if (tip == Tip::Undo || tip == Tip::PowerOff) undoTip(c, kHintTop, strip, tip);
     if (tip == Tip::Move) moveTip(c, strip, H);  // over the badge strip
 }
 
 void drawLeague(Canvas& c, const Stone* stones, uint8_t count, const ShotLog& shots, uint8_t me, uint8_t activeCol,
-                bool lowBattery, Tip tip, Waiting waiting, Focus focus, TimeHistoryView history) {
+                bool lowBattery, Tip tip, Waiting waiting, Focus focus, TimeHistoryView history, ScreenRotation rotation) {
     c.clear();
     const int top = 159;    // 2 px line under the times
     const int split = 149;  // 2 px divider left of the percentage: in line with the THEM column's
@@ -577,8 +546,8 @@ void drawLeague(Canvas& c, const Stone* stones, uint8_t count, const ShotLog& sh
         textInBox(c, kFontSpleen6x12, "Low bat", x0, W - 2, y0, y0 + 12, kCentre, 4, false);
         y0 += 13;
     }
-    if (shots.count() > 0) bigPercent(c, shots.percent(), x0, W - 2, y0, H);
-    if (tip == Tip::SwitchOn) switchOnTip(c, me);
+    if (shots.count() > 0) bigPercent(c, kFontDseg16, shots.percent(), x0, W - 2, y0, H);
+    if (tip == Tip::SwitchOn) switchOnTip(c, me, rotation);
     if (tip == Tip::Undo || tip == Tip::PowerOff) undoTip(c, kHintTop, top, tip);
     if (tip == Tip::Move) moveTip(c, top, H);  // over your rocks
 }
@@ -618,6 +587,7 @@ void drawCoachRocks(Canvas& c, const Stone* stones, uint8_t count, const ShotLog
                     Tip tip, Focus focus) {
     c.clear();
     const Font& label = kFontSpleen6x12;
+    constexpr int rocksBottom = 175;  // last row's rocks end at y = 172
     c.fillRect(WIDE_MID, 0, W - 1, 32);  // H2H white on black, as on page 1
     newestRow(c, stones, count, waiting, WIDE_MID, kFontDseg24, kFontDseg24, kCoachTimesY0, 33, kStopwatchSmall,
               (kCoachTimesY0 + 33) / 2);
@@ -625,27 +595,20 @@ void drawCoachRocks(Canvas& c, const Stone* stones, uint8_t count, const ShotLog
     hline(c, 0, W - 1, 33, 2);
     for (int p = 0; p < 4; ++p) {
         textInBox(c, label, kPositions[p], COACH_GX[p], COACH_GX[p + 1], 35, 47, kCentre, 4);
-        if (p) vline(c, COACH_GX[p], 35, 185);
+        if (p) vline(c, COACH_GX[p], 35, H - 1);
     }
     hline(c, 0, W - 1, 47);
     for (int end = 0; end < 8; ++end) endRow(c, shots, end, 55 + end * 16);
-    hline(c, 0, W - 1, 185, 2);
+    hline(c, 0, W - 1, rocksBottom, 2);
     for (int p = 0; p < 4; ++p) {
-        if (p) vline(c, COACH_GX[p], 185, H - 1);
         const int v = shots.positionPercent(p);
-        if (v < 0) continue;
-        char text[6];
-        snprintf(text, sizeof text, "%d%%", v);
-        const int w = 13 + 6 * static_cast<int>(strlen(text));
-        const int x = (COACH_GX[p] + COACH_GX[p + 1] - w) / 2;  // both positive: / floors like //
-        drawPie(c, x + 5, 193, v);
-        c.text(label, x + 13, 187, text);
+        if (v >= 0) bigPercent(c, kFontDseg20, v, COACH_GX[p], COACH_GX[p + 1], rocksBottom + 2, H);
     }
     if (focus == Focus::Players) focusBox(c, 0, 0, W - 1, 34);
-    else focusBox(c, 0, 33, W - 1, 186);
-    if (tip == Tip::Undo || tip == Tip::PowerOff) undoTip(c, 47, 185, tip);  // over the rocks
-    if (tip == Tip::Page) pageTip(c, 47, 185);
-    if (tip == Tip::Move) moveTip(c, 150, H);
+    else focusBox(c, 0, 33, W - 1, rocksBottom + 1);
+    if (tip == Tip::Undo || tip == Tip::PowerOff) undoTip(c, 47, rocksBottom, tip);
+    if (tip == Tip::Page) pageTip(c, 47, rocksBottom);
+    if (tip == Tip::Move) moveTip(c, rocksBottom - 40, rocksBottom);
 }
 
 void addStone(Stone* list, uint8_t& count, uint8_t capacity, const Stone& s) {

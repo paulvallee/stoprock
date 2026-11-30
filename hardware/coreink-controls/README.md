@@ -53,9 +53,9 @@ node shoot.js && python3 sheet.py     # -> ../wiring.png
 in a 30 mm tail (18.5 mm thick) below the CoreInk, the saddle on the back sitting on a 1 1/8" handle, a
 strap through two tunnels under the wiring. The CoreInk sits **upside down**: its USB-C port (on its
 bottom edge) is then at the top of the case, open for charging, where the tail would otherwise cover it.
-The firmware turns the screen 180 degrees and swaps the dial's up and down. The dial and the side button
-end up on the case's left side, both reachable; the top button ends up under the tail, covered (the stick
-and the new timing button take over).
+Set **Preferences → Screen** to 180°. The firmware rotates the display and maps the stock rocker
+to match. The dial and side button remain reachable on the case's left. The tail covers the top button.
+The planned external stick and timing button will provide the controls on the tail.
 
 Inside (the `cut`, `cut-tail` and `xray` views):
 

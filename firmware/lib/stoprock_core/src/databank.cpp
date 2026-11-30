@@ -48,7 +48,7 @@ const char* modeName(GameMode m) {
 // Layout, version 5: a 32-byte header, 8 bytes per timed stone, 2 per rock logged, then a checksum byte.
 //   0 'G'   1 version   2 flags (bit 0: clock set)   3 shot count (0-64)
 //   4-7 id   8-11 started   12-15 updated   16-17 stone count
-//   18 battery % at start   19 battery % at end (0xFF = unknown)   20 mode (0 league, 1 competition, 2 coach)
+//   18 battery % at start   19 battery % at end (0xFF = unknown)   20 mode (0 league, 1 competition, 2 coach, 3 basic)
 //   21-23 reserved (0)   24-31 shot bits (u64)
 //   then per stone: back-to-hog (u16), hog-to-hog (u16), hundredths, 0xFFFF = not timed;
 //   player (u8: who threw it in competition and league, 0 lead .. 3 skip, 4 the other team; 0xFF = none),
@@ -100,7 +100,8 @@ bool Databank::decode(const uint8_t* in, size_t len, GameRecord& r) {
     if (len < kOldHeaderSize + 1 || in[0] != kMagic || in[1] < 1 || in[1] > kVersion) return false;
     const bool v3 = in[1] >= 3;
     const size_t header = v3 ? kHeaderSize : kOldHeaderSize;
-    if (len < header + 1 || in[3] > (v3 ? 64 : 16) || (v3 && in[20] > 2)) return false;
+    if (len < header + 1 || in[3] > (v3 ? 64 : 16) ||
+        (v3 && in[20] > static_cast<uint8_t>(GameMode::Basic))) return false;
     const uint16_t n = get16(in + (v3 ? 16 : 18));
     const size_t stoneSize = in[1] >= 5 ? kStoneSize : in[1] == 4 ? 5 : 4;
     const size_t shotTimes = in[1] >= 5 ? kShotTimeSize * in[3] : 0;
@@ -202,15 +203,22 @@ void Databank::begin() {
         synced_ = get32(m + 9);
         if (first_ == 0 || next_ < first_) { first_ = next_ = 1; synced_ = 0; }
     }
+    // A reset can land between saving a new record and advancing its index.
+    const uint32_t indexedNext = next_;
+    while (readRecord(next_, current_)) ++next_;
+    current_ = GameRecord();
+    if (next_ != indexedNext) saveMeta();
 }
 
-void Databank::saveMeta() {
+StoreWrite Databank::saveMeta() {
     uint8_t m[13];
     m[0] = kMetaVersion;
     put32(m + 1, first_);
     put32(m + 5, next_);
     put32(m + 9, synced_);
-    store_.put(kMetaKey, m, sizeof m);
+    const StoreWrite result = store_.put(kMetaKey, m, sizeof m);
+    indexDirty_ = result != StoreWrite::Saved;
+    return result;
 }
 
 static uint8_t toBattery(int pct) {
@@ -224,6 +232,7 @@ void Databank::startGame(uint32_t now, bool clockSet, int batteryPercent, GameMo
     current_.clockSet = clockSet;
     current_.batteryStart = toBattery(batteryPercent);
     currentStored_ = false;
+    overflowStones_ = 0;
 }
 
 void Databank::setShots(uint8_t count, uint64_t bits, uint32_t now, uint16_t shotAt) {
@@ -236,20 +245,27 @@ void Databank::setShots(uint8_t count, uint64_t bits, uint32_t now, uint16_t sho
 
 void Databank::addStone(uint16_t backToHog, uint16_t hogToHog, uint32_t now, uint8_t player, uint8_t guess,
                         uint16_t start) {
-    if (current_.stoneCount >= GameRecord::kMaxStones) return;  // a full game is 128 stones
+    if (current_.stoneCount == GameRecord::kMaxStones) {
+        ++overflowStones_;
+        return;
+    }
     current_.stones[current_.stoneCount++] = StoneTimes{backToHog, hogToHog, player, guess, start};
     current_.updated = now;
     save();
 }
 
 void Databank::setLastHogToHog(uint16_t hogToHog, uint32_t now) {
-    if (current_.stoneCount == 0) return;
+    if (overflowStones_ || current_.stoneCount == 0) return;
     current_.stones[current_.stoneCount - 1].hogToHog = hogToHog;
     current_.updated = now;
     save();
 }
 
 void Databank::removeLastStone(uint32_t now) {
+    if (overflowStones_) {
+        --overflowStones_;
+        return;
+    }
     if (current_.stoneCount == 0) return;
     --current_.stoneCount;
     current_.updated = now;
@@ -257,14 +273,14 @@ void Databank::removeLastStone(uint32_t now) {
 }
 
 void Databank::setLastPlayer(uint8_t player, uint32_t now) {
-    if (current_.stoneCount == 0) return;
+    if (overflowStones_ || current_.stoneCount == 0) return;
     current_.stones[current_.stoneCount - 1].player = player;
     current_.updated = now;
     save();
 }
 
 void Databank::endGame(int batteryPercent, uint32_t now) {
-    if (!currentStored_) return;  // nothing in it: not worth a record
+    if (!currentStored_ && current_.empty()) return;
     current_.batteryEnd = toBattery(batteryPercent);
     current_.updated = now;
     save();
@@ -288,45 +304,58 @@ int Databank::gamesLeft(int batteryPercent, uint32_t minSeconds, uint8_t recent,
 }
 
 void Databank::save() {
-    if (!currentStored_) {
-        if (current_.empty()) return;  // nothing worth keeping yet
-        current_.id = next_++;
-        currentStored_ = true;
-        trim();
-        saveMeta();
-    }
+    if (!currentStored_ && current_.empty()) return;
+    if (!currentStored_) current_.id = next_;
     static uint8_t buf[kMaxRecordSize];
     char key[16];
     const size_t n = encode(current_, buf);
     keyFor(current_.id, key);
-    // Flash full: make room by dropping the oldest games (never this one), as the 500-game cap would.
-    while (!store_.put(key, buf, n) && first_ < current_.id) {
-        char old[16];
-        keyFor(first_, old);
-        store_.remove(old);
-        ++first_;
-        if (synced_ < first_ - 1) synced_ = first_ - 1;
-        saveMeta();
+
+    StoreWrite result = store_.put(key, buf, n);
+    while (result == StoreWrite::NoSpace && first_ < current_.id) {
+        if (dropOldest() == StoreWrite::Failed) break;
+        result = store_.put(key, buf, n);
     }
+    if (result != StoreWrite::Saved) {
+        if (!currentStored_) current_.id = 0;
+        return;
+    }
+
+    if (!currentStored_) {
+        ++next_;
+        currentStored_ = true;
+        indexDirty_ = true;
+    }
+    StoreWrite index = indexDirty_ ? saveMeta() : StoreWrite::Saved;
+    while (index != StoreWrite::Failed && first_ < current_.id &&
+           (index == StoreWrite::NoSpace || next_ - first_ > capacity_))
+        index = dropOldest();
 }
 
-void Databank::trim() {
+StoreWrite Databank::dropOldest() {
+    if (indexDirty_ && saveMeta() == StoreWrite::Failed) return StoreWrite::Failed;
     char key[16];
-    while (next_ - first_ > capacity_) {
-        keyFor(first_, key);
-        store_.remove(key);
-        ++first_;
+    keyFor(first_, key);
+    if (!store_.remove(key)) return StoreWrite::Failed;
+    if (currentStored_ && first_ == current_.id) {
+        currentStored_ = false;
+        current_.id = 0;
     }
+    ++first_;
     if (synced_ < first_ - 1) synced_ = first_ - 1;
+    return saveMeta();
 }
 
-bool Databank::load(uint32_t id, GameRecord& out) {
-    if (id < first_ || id >= next_) return false;
+bool Databank::readRecord(uint32_t id, GameRecord& out) {
     static uint8_t buf[kMaxRecordSize];
     char key[16];
     keyFor(id, key);
     const size_t n = store_.get(key, buf, sizeof buf);
     return decode(buf, n, out) && out.id == id;
+}
+
+bool Databank::load(uint32_t id, GameRecord& out) {
+    return id >= first_ && id < next_ && readRecord(id, out);
 }
 
 bool Databank::lastGame(GameRecord& out) {
@@ -338,25 +367,20 @@ bool Databank::lastGame(GameRecord& out) {
 
 void Databank::markSynced(uint32_t id) {
     if (id >= next_) id = next_ - 1;
-    if (id > synced_) { synced_ = id; saveMeta(); }
+    if (id <= synced_) return;
+    const uint32_t previous = synced_;
+    synced_ = id;
+    if (saveMeta() != StoreWrite::Saved) synced_ = previous;
 }
 
-void Databank::eraseAll() {
-    char key[16];
-    for (uint32_t id = first_; id < next_; ++id) {
-        keyFor(id, key);
-        store_.remove(key);
-    }
-    first_ = next_;
-    synced_ = next_ - 1;
-    if (currentStored_) {  // the game in progress keeps recording, under a new id
-        currentStored_ = false;
-        current_.id = 0;
-        saveMeta();
-        save();
-    } else {
-        saveMeta();
-    }
+bool Databank::eraseAll() {
+    const bool restoreCurrent = currentStored_;
+    while (first_ < next_)
+        if (dropOldest() == StoreWrite::Failed) return false;
+    if (indexDirty_ && saveMeta() != StoreWrite::Saved) return false;
+    if (!restoreCurrent || current_.empty()) return true;
+    save();  // the game in progress keeps recording, under a new id
+    return currentStored_;
 }
 
 }  // namespace stoprock

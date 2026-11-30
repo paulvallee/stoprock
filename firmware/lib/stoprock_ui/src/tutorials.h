@@ -8,7 +8,7 @@
 namespace stoprock {
 
 struct TutorialDeck {
-    const Bitmap* const* cards;
+    const Bitmap* const* cards[kScreenRotationCount];
     uint8_t count;
 };
 
@@ -16,6 +16,6 @@ extern const Bitmap kTutorialsHeading;     // the Tutorials list's heading
 extern const TutorialDeck kTutorialDecks[];  // indexed by GameMode
 
 uint8_t tutorialPageCount(GameMode mode);
-void drawTutorial(Canvas& c, GameMode mode, uint8_t page);
+void drawTutorial(Canvas& c, GameMode mode, uint8_t page, ScreenRotation rotation = ScreenRotation::Deg0);
 
 }  // namespace stoprock

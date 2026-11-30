@@ -32,7 +32,7 @@ The same word for the same thing, everywhere: on the device, in the tutorials, i
 | press (a short press) | tap, click (except "double-click") |
 | hold (a long press; say how long: "hold 3s") | long-press |
 | double-click | double-tap, double press |
-| the top button, the side button: the **timing buttons** | timer button, stopwatch button |
+| either button (when either timing control works), the power button (for shutdown) | timer button, stopwatch button |
 | the rocker: up, the middle, down | the centre, the dial |
 | B2H (back line, or tee line, to hog), H2H (hog to hog) | split, Back2Hog in running text |
 | time (a measured B2H or H2H) | split, reading, entry |
@@ -64,7 +64,6 @@ Drawn by [`tools/tutorials_claude/build.py`](../tools/tutorials_claude/build.py)
 [`tools/tutorials.py`](../tools/tutorials.py).
 
 - One idea a card, a short title, at most **two lines** of copy (Nunito Bold 15), each checked to fit.
-- Draw things as the screen draws them (colours, rocks, highlight), and the device as it is
-  ([`hardware/coreink/coreink.json`](../hardware/coreink/coreink.json)): buttons where they really are.
+- Draw things as the screen draws them (colours, rocks, highlight), and use the [measured device geometry](../hardware/coreink/coreink.json) to place the buttons. The Timing buttons card shows the two timing controls only and uses “Press either button.” Adapt the device diagrams, arrows and navigation symbols for the selected rotation.
 - Arrows are smooth curves with solid heads, drawn at 4x and reduced to 1 bit; text is drawn at 1x, crisp.
 - Order: timing first, then reading the screen and the rocker, then power.

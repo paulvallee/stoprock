@@ -6,7 +6,7 @@
 
 namespace stoprock {
 
-enum class StartupMenuAction : uint8_t { Mode, Tutorials, Sounds, Back };
+enum class StartupMenuAction : uint8_t { Mode, Tutorials, Preferences, Sounds, Screen, Refreshes, Back };
 
 struct StartupMenuItem {
     GameMode mode;
@@ -21,7 +21,7 @@ inline constexpr StartupMenuItem kStartupMenuItems[] = {
     {GameMode::League, "League", "Team times, your shots"},
     {GameMode::Coach, "Coach", "Track the whole team"},
     {GameMode::Basic, "Tutorials", "Learn the controls", StartupMenuAction::Tutorials},
-    {GameMode::Basic, "Sounds", "Mute or set volumes", StartupMenuAction::Sounds},
+    {GameMode::Basic, "Preferences", "Device settings", StartupMenuAction::Preferences},
 };
 inline constexpr int kStartupMenuCount = sizeof kStartupMenuItems / sizeof kStartupMenuItems[0];
 inline constexpr StartupMenuItem kTutorialMenuItems[] = {
@@ -32,6 +32,15 @@ inline constexpr StartupMenuItem kTutorialMenuItems[] = {
     {GameMode::Basic, "Back", "Return to modes", StartupMenuAction::Back},
 };
 inline constexpr int kTutorialMenuCount = sizeof kTutorialMenuItems / sizeof kTutorialMenuItems[0];
+inline constexpr StartupMenuItem kPreferencesMenuItems[] = {
+    {GameMode::Basic, "Sounds", "Mute or set volumes", StartupMenuAction::Sounds},
+    {GameMode::Basic, "Screen", "Rotate the display", StartupMenuAction::Screen},
+    {GameMode::Basic, "Refreshes", "Clear screen ghosting", StartupMenuAction::Refreshes},
+    {GameMode::Basic, "Back", "Return to modes", StartupMenuAction::Back},
+};
+inline constexpr int kPreferencesMenuCount = sizeof kPreferencesMenuItems / sizeof kPreferencesMenuItems[0];
+inline constexpr int kScreenMenuCount = 2;
+inline constexpr int kRefreshMenuCount = 2;
 inline constexpr int kStartupMenuVisibleRows = 3;
 // The Sounds page: All sounds (row 0), a row for each SoundKind (rows 1..5), Back.
 inline constexpr int kSoundMenuCount = 1 + kSoundKinds + 1;
@@ -49,6 +58,8 @@ struct StartupMenuSelection {
 
 void drawStartupMenu(Canvas& c, const StartupMenuItem* items, int count, const StartupMenuSelection& selection,
                      const Bitmap& heading = kLogo);
+void drawScreenMenu(Canvas& c, ScreenRotation rotation, const StartupMenuSelection& selection);
+void drawRefreshMenu(Canvas& c, uint8_t interval, const StartupMenuSelection& selection);
 void drawSoundsMenu(Canvas& c, const SoundSettings& sounds, const StartupMenuSelection& selection);
 
 }  // namespace stoprock

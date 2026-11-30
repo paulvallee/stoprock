@@ -57,13 +57,10 @@
   <table class="keys">
     <tr><td><kbd>Space</kbd> or <kbd>T</kbd></td><td>top button: timing click</td></tr>
     <tr><td><kbd>S</kbd></td><td>side button: timing click; hold 3s to switch off</td></tr>
-    <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>rocker up: made / rocker down: missed;
-      competition mode: next / previous player</td></tr>
-    <tr><td><kbd>Enter</kbd></td><td>rocker press: hold 0.5s to undo; keep holding to undo more;
-      press twice quickly: coach mode, switch page; competition mode, change your position</td></tr>
-    <tr><td>switched off: <kbd>S</kbd></td><td>switch on in competition mode</td></tr>
-    <tr><td>hold <kbd>↓</kbd> + <kbd>S</kbd></td><td>switch on in league mode</td></tr>
-    <tr><td>hold <kbd>↑</kbd> + <kbd>S</kbd></td><td>switch on in coach mode</td></tr>
+    <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>the CoreInk rocker’s physical ends</td></tr>
+    <tr><td><kbd>Enter</kbd></td><td>rocker middle: hold 1s to undo and keep holding to undo more.
+      Double-click to switch Coach pages or change your position in League or Competition.</td></tr>
+    <tr><td>switched off: <kbd>S</kbd></td><td>switch on and show the mode menu</td></tr>
   </table>
   <div class="modes">Restart in
     <button class="mode" data-mode="competition">competition</button>
@@ -134,6 +131,7 @@ function addLog(text) {
   log.scrollTop = log.scrollHeight;
 }
 
+let screenRotation = 0;
 const events = new EventSource("/events");
 events.onmessage = (m) => {
   const e = JSON.parse(m.data);
@@ -142,6 +140,7 @@ events.onmessage = (m) => {
   else if (e.type === "tone") tone(e.hz, e.volume);
   else if (e.type === "led") document.getElementById("led").classList.toggle("on", e.on);
   else if (e.type === "log") addLog(e.text);
+  else if (e.type === "rotation") screenRotation = e.value;
   else if (e.type === "export") document.getElementById("export-status").textContent = `saved to ${e.path}`;
   else if (e.type === "battery") {
     document.getElementById("battery").value = e.value;
@@ -185,11 +184,15 @@ document.addEventListener("keyup", (e) => {
   if (name) { e.preventDefault(); release(name); }
 });
 // Restart in a mode: what you'd do with the device. If it's on, hold the side button 3s to
-// switch it off; then hold the rocker (down = league, up = coach, nothing = competition) while
-// the side button switches it on, and let go once it's up.
+// switch it off; then hold the chosen rocker end while the side button switches it on.
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 async function restartIn(mode) {
-  const rocker = { league: "down", coach: "up", competition: "press" }[mode];
+  const reversedRocker = screenRotation === 180 || screenRotation === 270;
+  const rocker = {
+    league: reversedRocker ? "up" : "down",
+    coach: reversedRocker ? "down" : "up",
+    competition: "press",
+  }[mode];
   const status = document.getElementById("mode-status");
   const buttons = document.querySelectorAll("button.mode");
   buttons.forEach(b => b.disabled = true);

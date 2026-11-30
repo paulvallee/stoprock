@@ -171,13 +171,13 @@ def _make_fonts():
         menu_detail=menu_detail,
         label=bdf("spleen-6x12"),
         hint=bdf("spleen-12x24"),  # the hold hints
-        them=bdf("spleen-16x32"),  # the large THEM heading
         big=ImageFont.truetype(str(DSEG), 37),  # the newest stone, at the top
         big_long=ImageFont.truetype(str(DSEG), 33),  # ... an H2H of 20.00s, too wide at 37
         top_small=ImageFont.truetype(str(DSEG), 24),  # coach page 2's newest stone
         row=SegFont(h=12, w=7, t=2, gap=2, dot=2),
         tiny=SegFont(h=9, w=5, t=1, gap=1),  # equal-width cells: a "1" sits on the right
         pct=ImageFont.truetype(str(DSEG), 16),
+        coach_pct=ImageFont.truetype(str(DSEG), 20),
     )
 
 
@@ -193,7 +193,8 @@ def big_percent(d, f, pct, x0, x1, y0, y1):
     boxes = [ink(c, f) for c in n]
     t, b = min(bx[1] for bx in boxes), max(bx[3] for bx in boxes)
     dh = b - t
-    pw, st, q = round(dh * 0.6), 2, 3
+    ph = min(dh, 16)
+    pw, st, q = round(ph * 0.6), 2, 3
     gap = 2 if len(n) > 2 else 3
     total = sum(bx[2] - bx[0] for bx in boxes) + gap * len(n) + pw
     x = (x0 + x1 - total) / 2
@@ -201,26 +202,10 @@ def big_percent(d, f, pct, x0, x1, y0, y1):
     for c, bx in zip(n, boxes):
         d.text((round(x - bx[0]), round(ytop - t)), c, font=f, fill=0)
         x += (bx[2] - bx[0]) + gap
-    x, y = round(x), round(ytop)
+    x, y = round(x), round((y0 + y1 - ph) / 2)
     d.rectangle([x, y, x + q - 1, y + q - 1], fill=0)
-    d.rectangle([x + pw - q, y + dh - q, x + pw - 1, y + dh - 1], fill=0)
-    d.line([(x + pw - 1, y), (x, y + dh - 1)], fill=0, width=st)
-
-
-def draw_pie(d, cx, cy, pct):
-    """11 px pie: a 1-px ring and, inside a 1-px gap, a wedge filled clockwise from 12 o'clock."""
-    import math
-    for dy in range(-6, 7):
-        for dx in range(-6, 7):
-            d2 = dx * dx + dy * dy
-            if 20 < d2 <= 30:
-                d.point((cx + dx, cy + dy), fill=0)
-            elif d2 <= 13 and pct > 0:  # 1-px gap between wedge and ring
-                a = math.atan2(dx, -dy)
-                if a < 0:
-                    a += 2 * math.pi
-                if pct >= 100 or a < pct / 100 * 2 * math.pi:
-                    d.point((cx + dx, cy + dy), fill=0)
+    d.rectangle([x + pw - q, y + ph - q, x + pw - 1, y + ph - 1], fill=0)
+    d.line([(x + pw - 1, y), (x, y + ph - 1)], fill=0, width=st)
 
 
 MENU_ITEMS = (
@@ -229,7 +214,7 @@ MENU_ITEMS = (
     ("League", "Team times, your shots"),
     ("Coach", "Track the whole team"),
     ("Tutorials", "Learn the controls"),
-    ("Sounds", "Mute or set volumes"),
+    ("Preferences", "Device settings"),
 )
 TUTORIAL_MENU_ITEMS = (
     ("Basic", "Buttons and times"),
@@ -238,6 +223,15 @@ TUTORIAL_MENU_ITEMS = (
     ("Coach", "Times and the team log"),
     ("Back", "Return to modes"),
 )
+PREFERENCES_MENU_ITEMS = (
+    ("Sounds", "Mute or set volumes"),
+    ("Screen", "Rotate the display"),
+    ("Refreshes", "Clear screen ghosting"),
+    ("Back", "Return to modes"),
+)
+SCREEN_MENU_ITEMS = (("Rotation", "Press to turn 90°"), ("Back", "Return to preferences"))
+ROTATIONS = (0, 90, 180, 270)
+REFRESH_INTERVALS = (4, 8, 12, 16)
 MENU_TOP, MENU_PITCH, MENU_HEIGHT, MENU_VISIBLE = 51, 44, 40, 3
 
 # The Sounds page: mute everything, or set each sound's level (0 off .. 4), a press stepping it up
@@ -301,7 +295,7 @@ def menu_list(img, items, selected, first_visible=0, extra=None):
         d.rectangle((left, top + 3, right, bottom - 3), fill=fill)
 
     count = len(items)
-    first_visible = max(selected - MENU_VISIBLE + 1, min(first_visible, selected, count - MENU_VISIBLE))
+    first_visible = max(0, selected - MENU_VISIBLE + 1, min(first_visible, selected, count - MENU_VISIBLE))
     for row, (title, description) in enumerate(items[first_visible:first_visible + MENU_VISIBLE]):
         index = row + first_visible
         top = MENU_TOP + row * MENU_PITCH
@@ -341,13 +335,39 @@ def mode_menu(selected, first_visible=0, tutorials=False):
     return menu_list(img, TUTORIAL_MENU_ITEMS if tutorials else MENU_ITEMS, selected, first_visible)
 
 
+def preferences_menu(selected, first_visible=0):
+    img = Image.new("1", (W, H), 1)
+    img.paste(menu_heading("Preferences"), (0, 4))
+    return menu_list(img, PREFERENCES_MENU_ITEMS, selected, first_visible)
+
+
+def screen_menu(rotation, selected=0):
+    img = Image.new("1", (W, H), 1)
+    img.paste(menu_heading("Screen"), (0, 4))
+
+    def extra(d, index, top, on):
+        if index != 0:
+            return False
+        glyphs(d, f"{rotation}°", fonts()["menu_title"], 140, top + 3, fill=int(on))
+        return True
+
+    return menu_list(img, SCREEN_MENU_ITEMS, selected, extra=extra)
+
+
+def refresh_menu(interval, selected=0):
+    img = Image.new("1", (W, H), 1)
+    img.paste(menu_heading("Refreshes"), (0, 4))
+    items = ((f"Every {interval} rocks", "Press to change cadence"), ("Back", "Return to preferences"))
+    return menu_list(img, items, selected)
+
+
 def sounds_menu(selected, levels=(3,) * 5, muted=False, first_visible=0):
     """The Sounds page: All sounds (the switch), a row a sound (its meter), Back."""
     img = Image.new("1", (W, H), 1)
     img.paste(menu_heading("Sounds"), (0, 4))
     items = [("All sounds", MUTE_DETAILS[muted])]
     items += [(name, "All muted" if muted else detail) for name, detail in zip(SOUND_NAMES, SOUND_DETAILS)]
-    items.append(("Back", "Return to modes"))
+    items.append(("Back", "Return to preferences"))
 
     def extra(d, index, top, on):
         ink = int(on)
@@ -363,10 +383,61 @@ def sounds_menu(selected, levels=(3,) * 5, muted=False, first_visible=0):
     return menu_list(img, items, selected, first_visible, extra)
 
 
-def basic_intro():
+def rotate_point(point, rotation):
+    """Map a point in native CoreInk display coordinates to a readable page's axes."""
+    x, y = point
+    return {0: (x, y), 90: (y, W - 1 - x),
+            180: (W - 1 - x, H - 1 - y), 270: (H - 1 - y, x)}[rotation]
+
+
+def arrow_geometry(start, control1, control2, tip, head):
+    """A cubic shaft and a head aligned to the curve's exact terminal tangent."""
+    from math import hypot
+
+    dx, dy = tip[0] - control2[0], tip[1] - control2[1]
+    length = hypot(dx, dy)
+    ux, uy = dx / length, dy / length
+    base_x, base_y = tip[0] - head * ux, tip[1] - head * uy
+    half = head * .56
+    points = []
+    for i in range(97):
+        t = i / 96
+        u = 1 - t
+        x, y = (u**3 * a + 3 * u*u*t * b + 3 * u*t*t * c + t**3 * d
+                for a, b, c, d in zip(start, control1, control2, tip))
+        if (x - tip[0]) * ux + (y - tip[1]) * uy < -head * .70:
+            points.append((x, y))
+    triangle = (tip, (base_x + half * uy, base_y - half * ux),
+                (base_x - half * uy, base_y + half * ux))
+    return points or [start], triangle
+
+
+def guide_arrow(img, start, bend, tip, target, width=5, head=16):
+    from math import hypot
+
+    dx, dy = target[0] - tip[0], target[1] - tip[1]
+    length = hypot(dx, dy)
+    lead = max(head * 1.7, hypot(tip[0] - start[0], tip[1] - start[1]) * .44)
+    control2 = (tip[0] - dx * lead / length, tip[1] - dy * lead / length)
+    points, triangle = arrow_geometry(start, bend, control2, tip, head)
+
+    zoom = 4
+    layer = Image.new("L", (img.width * zoom, img.height * zoom), 0)
+    d = ImageDraw.Draw(layer)
+    scale = lambda pts: [(round(x * zoom), round(y * zoom)) for x, y in pts]
+    if len(points) > 1:
+        d.line(scale(points), fill=255, width=width * zoom, joint="curve")
+    x, y = scale([start])[0]
+    r = width * zoom / 2
+    d.ellipse((x - r, y - r, x + r, y + r), fill=255)
+    d.polygon(scale(triangle), fill=255)
+    mask = layer.resize(img.size, Image.Resampling.LANCZOS).point(lambda v: 255 if v >= 128 else 0)
+    img.paste(0, (0, 0, img.width, img.height), mask)
+
+
+def basic_intro(rotation=0):
     """The Basic tutorial, with arrows aimed at the physical timing buttons."""
     import json
-    from math import hypot
     from logo import NUNITO
 
     dimensions = json.loads((ROOT / "hardware" / "coreink" / "coreink.json").read_text())
@@ -381,49 +452,64 @@ def basic_intro():
     img = Image.new("1", (W, H), 1)
     d = ImageDraw.Draw(img)
 
-    def arrow(start, bend, tip, target):
-        dx, dy = target[0] - tip[0], target[1] - tip[1]
-        length = hypot(dx, dy)
-        ux, uy = dx / length, dy / length
-        base_x, base_y = tip[0] - 17 * ux, tip[1] - 17 * uy
-        points = []
-        for i in range(25):
-            t = i / 24
-            points.append((
-                round((1 - t)**2 * start[0] + 2 * (1 - t) * t * bend[0] + t**2 * base_x),
-                round((1 - t)**2 * start[1] + 2 * (1 - t) * t * bend[1] + t**2 * base_y),
-            ))
-        d.line(points, fill=0, width=5, joint="curve")
-        d.polygon((tip, (round(base_x + 9 * uy), round(base_y - 9 * ux)),
-                   (round(base_x - 9 * uy), round(base_y + 9 * ux))), fill=0)
-
-    arrow((109, 55), (top_x - 2, 44), (top_x, 5), (top_x, 0))
-    arrow((99, 145), (112, 171), (195, 195), (side_x, side_y))
-    d.rounded_rectangle((11, 51, 188, 148), radius=15, fill=1, outline=0, width=2)
+    starts = {
+        0: (((109, 60), (137, 44)), ((96, 139), (124, 164))),
+        90: (((61, 105), (57, 75)), ((137, 105), (143, 56))),
+        180: (((68, 137), (53, 159)), ((62, 65), (49, 29))),
+        270: (((143, 96), (148, 132)), ((63, 96), (58, 151))),
+    }
+    targets = (((top_x, 5), (top_x, 0)), ((195, 195), (side_x, side_y)))
+    for (start, bend), (tip, target) in zip(starts[rotation], targets):
+        guide_arrow(img, start, bend, rotate_point(tip, rotation), rotate_point(target, rotation))
+    top = {0: 60, 90: 99, 180: 60, 270: 20}[rotation]
+    box = (16, top, 183, top + 79)
+    copy = (("Press either button", 17, top + 23), ("to start timing!", 21, top + 52))
+    d.rounded_rectangle(box, radius=15, fill=1, outline=0, width=2)
     d.fontmode = "1"
-    title = ImageFont.truetype(str(NUNITO), 20)
-    title.set_variation_by_name("ExtraBold")
-    emphasis = ImageFont.truetype(str(NUNITO), 25)
-    emphasis.set_variation_by_name("ExtraBold")
-    for text, font, y in (("Press the top or", title, 74), ("side button to", title, 99),
-                          ("start timing!", emphasis, 124)):
-        text_in_box(d, text, font, 0, W, y, y, align="center")
+    for label, size, y in copy:
+        font = ImageFont.truetype(str(NUNITO), size)
+        font.set_variation_by_name("ExtraBold")
+        text_in_box(d, label, font, 0, W, y, y, align="center")
     return img
 
 
-def off_page(battery=-1, games_left=-1):
-    with Image.open(OFF_PAGE_PATH) as image:
-        img = image.copy()
+def off_page(battery=-1, games_left=-1, rotation=0):
+    from logo import NATIVE_LOGO, NUNITO
+
+    if rotation == 0:
+        with Image.open(OFF_PAGE_PATH) as image:
+            img = image.copy()
+        # Preserve the approved wordmark and type. The original arrow starts below this row.
+        ImageDraw.Draw(img).rectangle((0, 146, W - 1, H - 1), fill=1)
+        guide_arrow(img, (51, 157), (105, 146), (195, 195), (219, 218), width=8, head=23)
+    else:
+        img = Image.new("1", (W, H), 1)
+        d = ImageDraw.Draw(img)
+        d.fontmode = "1"
+        with Image.open(NATIVE_LOGO) as logo:
+            img.paste(logo, ((W - logo.width) // 2, 51 if rotation in (90, 180) else 4))
+        start, bend = {90: ((123, 38), (158, 44)),
+                       180: ((76, 38), (41, 44)),
+                       270: ((95, 145), (38, 150))}[rotation]
+        guide_arrow(img, start, bend, rotate_point((195, 195), rotation),
+                    rotate_point((213, 213), rotation), width=7, head=20)
+        font = ImageFont.truetype(str(NUNITO), 30)
+        font.set_variation_by_name("ExtraBold")
+        first_y = 101 if rotation in (90, 180) else 68
+        for row, label in enumerate(("Hold here", "to wake", "me up!")):
+            y = first_y + row * 29
+            text_in_box(d, label, font, 0, W, y, y, align="center")
     if battery < 0:
         return img
     battery = min(battery, 100)
     d = ImageDraw.Draw(img)
     d.fontmode = "1"
-    d.rectangle((12, 182, 27, 191), outline=0)
-    d.rectangle((28, 185, 29, 188), fill=0)
+    x = 67 if rotation == 270 else 12
+    d.rectangle((x, 182, x + 15, 191), outline=0)
+    d.rectangle((x + 16, 185, x + 17, 188), fill=0)
     fill = (battery * 12 + 50) // 100
     if fill:
-        d.rectangle((14, 184, 13 + fill, 189), fill=0)
+        d.rectangle((x + 2, 184, x + 1 + fill, 189), fill=0)
     if games_left < 0:
         label = f"{battery}% charged"
     elif games_left == 0:
@@ -432,7 +518,7 @@ def off_page(battery=-1, games_left=-1):
         label = "~1 game left"
     else:
         label = f"~{games_left} games left"
-    glyphs(d, label, fonts()["menu_detail"], 36, 179)
+    glyphs(d, label, fonts()["menu_detail"], x + 24, 179)
     return img
 
 
@@ -453,7 +539,7 @@ COACH_GX = [12 + k * 47 for k in range(5)]  # coach position columns
 # No labels: B2H is black on white, H2H white on black, as in the columns.
 COMP_MID = 92
 TIMES_Y1 = 44                # the newest stone large in y 0-44 (2 px line under it)
-GRID_LABEL = (46, 57)        # player headers
+GRID_LABEL_Y = 46
 POSITION_NAMES = ("Lead", "2nd", "3rd", "Skip")
 
 
@@ -500,11 +586,29 @@ POSITION_TITLES = ("Lead", "Second", "Third", "Skip")
 POSITION_TITLE_ORIGIN = (8, 28)
 
 
-def position_card():
+def position_card(rotation=0):
+    if rotation:
+        import json
+        dimensions = json.loads((ROOT / "hardware" / "coreink" / "coreink.json").read_text())
+        top = dimensions["front"]["screen_window_centre"][1] + 27.6 / 2
+        rocker_y = round((top - dimensions["right"]["dial_window"]["centre_y"]) * H / 27.6)
+        img = Image.new("1", (W, H), 1)
+        d = ImageDraw.Draw(img)
+        start, bend = {90: ((90, 62), (63, 44)),
+                       180: ((52, 100), (33, 99)),
+                       270: ((111, 145), (136, 160))}[rotation]
+        guide_arrow(img, start, bend, rotate_point((195, rocker_y), rotation),
+                    rotate_point((220, rocker_y), rotation), width=4, head=14)
+        x = 40 if rotation == 180 else 24
+        d.rounded_rectangle((x, 53, x + 151, 147), radius=14, fill=1, outline=0, width=2)
+        d.fontmode = "1"
+        detail = fonts()["menu_detail"]
+        for label, y in (("You're playing", 67), ("Double-click the rocker", 121), ("to change position", 134)):
+            text_in_box(d, label, detail, x, x + 152, y, y, align="center", loosen=LOOSE_PAIRS)
+        return img
     img = Image.new("1", (W, 105), 1)
     d = ImageDraw.Draw(img)
-    d.line([(165, 37), (174, 35), (180, 30), (184, 23), (189, 17)], fill=0, width=4, joint="curve")
-    d.polygon([(198, 16), (183, 9), (185, 25)], fill=0)
+    guide_arrow(img, (161, 39), (182, 38), (197, 16), (221, 16), width=4, head=13)
     d.rounded_rectangle((8, 7, 168, 97), radius=14, fill=1, outline=0, width=2)
     d.fontmode = "1"
     detail = fonts()["menu_detail"]
@@ -525,11 +629,12 @@ def position_title(me):
     return img
 
 
-def position_tip(img, me):
-    card = position_card()
+def position_tip(img, me, rotation=0):
+    card = position_card(rotation)
     title = position_title(me)
-    card.paste(title, POSITION_TITLE_ORIGIN, ImageChops.invert(title.convert("L")).convert("1"))
-    img.paste(card, (0, HINT_TOP))
+    title_position = ((35 if rotation == 180 else 19), 78) if rotation else POSITION_TITLE_ORIGIN
+    card.paste(title, title_position, ImageChops.invert(title.convert("L")).convert("1"))
+    img.paste(card, (0, 0 if rotation else HINT_TOP))
 
 
 def tooltip(d, f, lines, top, bottom):
@@ -651,18 +756,14 @@ def timeline_columns(n, right, active, side=0):
     return shown, hidden
 
 
-def timing_history(d, f, stones, players, active, end, first_column=0, scroll=0, scrolling=False, framed=False,
+def timing_history(d, f, stones, players, active, end, scroll=0, scrolling=False, framed=False,
                    visible=None, hidden_side=1):
-    """visible: the columns to show, left to right (competition's timeline: every header alike, in bold
-    Spleen 12x24, no column bar); otherwise three adjacent from first_column."""
+    """Draw the three columns in throw order, deriving the window if none was supplied."""
     total = len(players)
     if visible is None:  # every mode: the timeline; with none given, the cursor's teammate on the right
         right = 1 if active == total - 1 else active
         visible, hidden_side = timeline_columns(total, right, active)
-    timeline = True
-    first = min(max(first_column, active - 2), active, total - 3)
-    shown = visible if timeline else list(range(first, first + 3))
-    players = [players[c] for c in shown]
+    players = [players[c] for c in visible]
     margin, column_width = 4, 64
     bar_top = end - 3
     columns = [[(value, half) for bh, hh, owner in stones if owner == player
@@ -670,7 +771,7 @@ def timing_history(d, f, stones, players, active, end, first_column=0, scroll=0,
     limit = max(0, max(map(len, columns)) - 4)
     scroll = min(scroll, limit) if scrolling else 0
     if scrolling:
-        top, bottom, thumb_height = LEAGUE_TOP + 2, bar_top - 4, 10
+        top, bottom, thumb_height = 61, bar_top - 4, 10
         track = 3 if framed else W - 2
         if limit > 0:
             thumb = top + scroll * (bottom - top + 1 - thumb_height) // limit
@@ -678,36 +779,23 @@ def timing_history(d, f, stones, players, active, end, first_column=0, scroll=0,
             d.rectangle((track - 1, thumb, track if framed else track + 1, thumb + thumb_height - 1), fill=0)
         elif framed:
             d.rectangle((track - 1, top, track, bottom), fill=0)
-    them_lines_top = 67
+    lines_top = 67
+    pitch = (bar_top - lines_top) // 4
+    height = min(pitch - 3, 23)
+    digits = SegFont(h=height, w=14, t=3, gap=2, dot=3, prop=True, solid_one=True)
+    long_digits = SegFont(h=height, w=11, t=3, gap=2, dot=3, prop=True, solid_one=True)
     for slot, (player, splits) in enumerate(zip(players, columns)):
         left = margin + slot * column_width
         right = left + column_width
-        theirs = player == THEM
-        focused = shown[slot] == active
-        if timeline:  # every header alike: bold Spleen 12x24, the cursor's inverted
-            name = "THEM" if theirs else POSITION_NAMES[player]
-            if focused:
-                d.rectangle((left + (1 if slot else 0), GRID_LABEL[0], right - 1, them_lines_top - 1), fill=0)
-            x = (left + right - (12 * len(name) + 1)) // 2
-            for dx in (0, 1):
-                d.text((x + dx, GRID_LABEL[0] - 2), name, font=f["hint"], fill=int(focused))
-        elif theirs:
-            if focused:
-                d.rectangle((left, GRID_LABEL[0], W - 1, them_lines_top - 1), fill=0)
-            text_in_box(d, "THEM", f["them"], left, W, GRID_LABEL[0], them_lines_top,
-                        align="center", margin=0, fill=int(focused))
-        else:
-            name = POSITION_NAMES[player]
-            if focused:
-                d.rectangle((left, GRID_LABEL[0], right - 1, GRID_LABEL[1]), fill=0)
-            d.text(((left + right - 6 * len(name)) // 2, GRID_LABEL[0]), name, font=f["label"], fill=int(focused))
+        focused = visible[slot] == active
+        name = "THEM" if player == THEM else POSITION_NAMES[player]
+        if focused:
+            d.rectangle((left + bool(slot), GRID_LABEL_Y, right - 1, lines_top - 1), fill=0)
+        x = (left + right - (12 * len(name) + 1)) // 2
+        for dx in (0, 1):
+            d.text((x + dx, GRID_LABEL_Y - 2), name, font=f["hint"], fill=int(focused))
         if slot:
-            d.line((left, GRID_LABEL[0], left, bar_top - 1), fill=0)
-        lines_top = them_lines_top if theirs or timeline else LEAGUE_TOP
-        pitch = (bar_top - lines_top) // 4
-        height = min(pitch - 3, 23 if theirs or timeline else 24)
-        digits = SegFont(h=height, w=14, t=3, gap=2, dot=3, prop=True, solid_one=True)
-        long_digits = SegFont(h=height, w=11, t=3, gap=2, dot=3, prop=True, solid_one=True)
+            d.line((left, GRID_LABEL_Y, left, bar_top - 1), fill=0)
         skip = scroll  # every column the same distance back; one with fewer splits runs out (blank rows)
         for row, (value, half) in enumerate(splits[skip:skip + 4]):
             y = lines_top + row * pitch
@@ -716,8 +804,8 @@ def timing_history(d, f, stones, players, active, end, first_column=0, scroll=0,
             label = f"{value:.2f}"
             font = digits if digits.width(label) <= column_width - 6 else long_digits
             font.draw_in_box(d, label, left + 1, right - 1, y, y + pitch - 1, align="center", fill=half)
-    if timeline:  # the bar: thin on the side the fourth column is on (five columns: one each side)
-        first = 0 if total == 4 and hidden_side > 0 else 1
+    # The thin segment is on the hidden side (five columns: one hidden each side).
+    first = 0 if total == 4 and hidden_side > 0 else 1
     width = W - 2 * margin
     for column in range(total):
         left = margin + column * width // total
@@ -729,7 +817,7 @@ def timing_history(d, f, stones, players, active, end, first_column=0, scroll=0,
 
 
 def competition_screen(stones, me=0, active=0, low_battery=False, tip=False, waiting=None,
-                       first_column=0, scroll=0, scrolling=False, visible=None):
+                       scroll=0, scrolling=False, visible=None):
     """visible: the timeline's columns (timeline_columns()); none given: the cursor's teammate, THEM,
     the next teammate (the cursor on THEM: the first two teammates)."""
     f = fonts()
@@ -738,7 +826,7 @@ def competition_screen(stones, me=0, active=0, low_battery=False, tip=False, wai
     d.fontmode = "1"
     strip = H - TIP_H
     times_top(d, f, stones, waiting, COMP_MID)
-    timing_history(d, f, stones, league_columns(me), active, strip, first_column, scroll, scrolling, visible=visible)
+    timing_history(d, f, stones, league_columns(me), active, strip, scroll, scrolling, visible=visible)
     badge_strip(img, d, f, "COMPETITION", low_battery, "SCROLL MODE" if scrolling else None)
     d.line((0, strip, W - 1, strip), fill=1)
     if tip in ("undo", "off"):
@@ -762,7 +850,6 @@ def competition_screen(stones, me=0, active=0, low_battery=False, tip=False, wai
 LEAGUE_ROWS_BOTTOM = 159     # 2 px line under the times
 LEAGUE_PCT_X = 149           # 2 px divider left of the percentage: in line with the THEM column's
 LEAGUE_SLOTS = 16
-LEAGUE_TOP = 59              # first line
 THEM = 4                     # a stone's player: the other team
 
 
@@ -772,7 +859,7 @@ def league_columns(me):
 
 
 def league_screen(stones, shots, me=0, active=0, low_battery=False, tip=False, waiting=None, focus="players",
-                  first_column=0, scroll=0, scrolling=False):
+                  scroll=0, scrolling=False):
     """stones: (b2h, h2h, player 0-3 or THEM) newest first; shots: True made / False missed, in
     order; me: your position; active: the column (0-3) with the cursor."""
     f = fonts()
@@ -781,7 +868,7 @@ def league_screen(stones, shots, me=0, active=0, low_battery=False, tip=False, w
     d.fontmode = "1"
     top = LEAGUE_ROWS_BOTTOM
     times_top(d, f, stones, waiting, COMP_MID)
-    timing_history(d, f, stones, league_columns(me), active, top - 1, first_column, scroll, scrolling, framed=True)
+    timing_history(d, f, stones, league_columns(me), active, top - 1, scroll, scrolling, framed=True)
     d.line([(0, top), (W - 1, top)], fill=0)  # 1 px like the columns: only the focus border is bold
     split = LEAGUE_PCT_X
     d.line([(split, top), (split, H - 1)], fill=0)
@@ -860,7 +947,7 @@ COACH_TIMES_Y0 = 4  # coach: the newest stone's digits start under the page mark
 
 
 def coach_timer_screen(stones, shots, waiting=None, active=0, tip=False, focus="players",
-                       first_column=0, scroll=0, scrolling=False):
+                       scroll=0, scrolling=False):
     """Coach page 1, timer priority: the newest stone large, then a column per position and THEM
     (active: the column, 0-4, with the cursor), the previous and current end below.
     stones: (b2h, h2h, player 0-3 or THEM) newest first."""
@@ -871,7 +958,7 @@ def coach_timer_screen(stones, shots, waiting=None, active=0, tip=False, focus="
     bottom = 150
     times_top(d, f, stones, waiting, WIDE_MID, COACH_TIMES_Y0)  # the digits under the page marks
     page_marks(d, 0)
-    timing_history(d, f, stones, [0, 1, 2, 3, THEM], active, bottom - 1, first_column, scroll, scrolling, framed=True)
+    timing_history(d, f, stones, [0, 1, 2, 3, THEM], active, bottom - 1, scroll, scrolling, framed=True)
     d.line([(0, bottom), (W - 1, bottom)], fill=0, width=2)
     gx = COACH_GX
     for p in range(4):
@@ -915,10 +1002,11 @@ def coach_rocks_screen(stones, shots, waiting=None, tip=False, focus="players"):
     page_marks(d, 1)
     d.line([(0, 33), (W - 1, 33)], fill=0, width=2)
     gx = COACH_GX
+    rocks_bottom = 175  # last row's rocks end at y = 172
     for p in range(4):
         text_in_box(d, POSITIONS[p], f["label"], gx[p], gx[p + 1], 35, 47, align="center")
         if p:
-            d.line([(gx[p], 35), (gx[p], 185)], fill=0)
+            d.line([(gx[p], 35), (gx[p], H - 1)], fill=0)
     d.line([(0, 47), (W - 1, 47)], fill=0)
     for end in range(8):
         cy = 55 + end * 16
@@ -926,27 +1014,21 @@ def coach_rocks_screen(stones, shots, waiting=None, tip=False, focus="players"):
         for p in range(4):
             for r in range(2):
                 coach_rock(d, end * 8 + p * 2 + r, shots, gx[p] + 15 + r * 17, cy)
-    d.line([(0, 185), (W - 1, 185)], fill=0, width=2)
+    d.line([(0, rocks_bottom), (W - 1, rocks_bottom)], fill=0, width=2)
     for p in range(4):
-        if p:
-            d.line([(gx[p], 185), (gx[p], H - 1)], fill=0)
         v = position_percent(shots, p)
         if v is not None:
-            txt = f"{v}%"
-            w = 13 + 6 * len(txt)
-            x = (gx[p] + gx[p + 1] - w) // 2
-            draw_pie(d, x + 5, 193, v)
-            d.text((x + 13, 187), txt, font=f["label"], fill=0)
+            big_percent(d, f["coach_pct"], v, gx[p], gx[p + 1], rocks_bottom + 2, H)
     if focus == "players":
         d.rectangle([0, 0, W - 1, 34], outline=0, width=2)
     else:
-        d.rectangle([0, 33, W - 1, 186], outline=0, width=2)
+        d.rectangle([0, 33, W - 1, rocks_bottom + 1], outline=0, width=2)
     if tip in ("undo", "off"):
-        tooltip(d, f, UNDO_TIP if tip == "undo" else OFF_TIP, 47, 185)  # over the rocks
+        tooltip(d, f, UNDO_TIP if tip == "undo" else OFF_TIP, 47, rocks_bottom)
     elif tip == "page":
-        tooltip(d, f, PAGE_TIP, 47, 185)
+        tooltip(d, f, PAGE_TIP, 47, rocks_bottom)
     elif tip == "move":
-        tooltip(d, f, MOVE_HINT, 150, H)
+        tooltip(d, f, MOVE_HINT, rocks_bottom - 40, rocks_bottom)
     return img
 
 

@@ -10,12 +10,15 @@
 namespace stoprock {
 
 // Minimal key-value storage. On the device: an NVS partition of its own. In tests: memory.
+enum class StoreWrite : uint8_t { Saved, NoSpace, Failed };
+
 class KeyValueStore {
 public:
     virtual ~KeyValueStore() = default;
     // Reads up to len bytes; returns the stored size, or 0 if the key is absent.
     virtual size_t get(const char* key, void* buf, size_t len) = 0;
-    virtual bool put(const char* key, const void* data, size_t len) = 0;
+    virtual StoreWrite put(const char* key, const void* data, size_t len) = 0;
+    // Success also covers a key that is already absent.
     virtual bool remove(const char* key) = 0;
 };
 
@@ -119,7 +122,7 @@ public:
     void markSynced(uint32_t id);
 
     // Drop every stored game. Ids keep counting up, so an app never mistakes a new game for an old one.
-    void eraseAll();
+    bool eraseAll();
 
     // Record encoding (little-endian, versioned) and a JSON line for export.
     static size_t encode(const GameRecord& r, uint8_t* out);           // up to kMaxRecordSize bytes
@@ -128,8 +131,9 @@ public:
 
 private:
     void save();             // writes the current game (creating its record if needed)
-    void saveMeta();
-    void trim();             // keep at most capacity_ games
+    StoreWrite saveMeta();
+    StoreWrite dropOldest();
+    bool readRecord(uint32_t id, GameRecord& out);
     static void keyFor(uint32_t id, char* key);
 
     KeyValueStore& store_;
@@ -139,6 +143,8 @@ private:
     uint32_t synced_ = 0;    // highest id the app has acknowledged
     GameRecord current_;
     bool currentStored_ = false;
+    bool indexDirty_ = false;
+    uint32_t overflowStones_ = 0;  // live stones beyond the per-game record limit
 };
 
 }  // namespace stoprock

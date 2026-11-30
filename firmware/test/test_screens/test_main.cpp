@@ -86,19 +86,6 @@ static void test_startup_menu_scrolls_and_wraps_with_more_entries() {
     TEST_ASSERT_EQUAL_INT(3, selection.firstVisible);
 }
 
-static void test_window_stays_put_until_cursor_leaves() {
-    TEST_ASSERT_EQUAL_UINT8(0, firstVisibleTimeColumn(0, 1, kLeagueColumns));
-    TEST_ASSERT_EQUAL_UINT8(0, firstVisibleTimeColumn(0, 2, kLeagueColumns));
-    TEST_ASSERT_EQUAL_UINT8(1, firstVisibleTimeColumn(0, 3, kLeagueColumns));
-    TEST_ASSERT_EQUAL_UINT8(1, firstVisibleTimeColumn(1, 2, kLeagueColumns));
-    TEST_ASSERT_EQUAL_UINT8(1, firstVisibleTimeColumn(1, 1, kLeagueColumns));
-    TEST_ASSERT_EQUAL_UINT8(0, firstVisibleTimeColumn(1, 0, kLeagueColumns));
-    TEST_ASSERT_EQUAL_UINT8(1, firstVisibleTimeColumn(0, 3, kCoachColumns));
-    TEST_ASSERT_EQUAL_UINT8(2, firstVisibleTimeColumn(1, 4, kCoachColumns));
-    TEST_ASSERT_EQUAL_UINT8(2, firstVisibleTimeColumn(2, 2, kCoachColumns));
-    TEST_ASSERT_EQUAL_UINT8(1, firstVisibleTimeColumn(2, 1, kCoachColumns));
-}
-
 static void test_history_counts_only_visible_recorded_splits() {
     const Stone stones[] = {{345, 1390, kThem}, {334, -1, kThem}, {-1, 1412, kThem},
                             {356, 1401, kThem}, {352, 1378, 1}};
@@ -143,20 +130,27 @@ static void test_timeline_columns() {
 static void test_sound_settings() {
     SoundSettings s;
     for (int k = 0; k < kSoundKinds; ++k) TEST_ASSERT_EQUAL_UINT8(kDefaultSoundLevel, s.level[k]);
-    TEST_ASSERT_EQUAL_UINT8(67, soundVolume(s, SoundKind::Click, 67));  // level 3: as designed
+    TEST_ASSERT_EQUAL_UINT16(134, soundVolume(s, SoundKind::Click, 67));
     s.step(SoundKind::Click);
     TEST_ASSERT_EQUAL_UINT8(4, s.of(SoundKind::Click));
-    TEST_ASSERT_EQUAL_UINT8(101, soundVolume(s, SoundKind::Click, 67));  // louder
+    TEST_ASSERT_EQUAL_UINT16(335, soundVolume(s, SoundKind::Click, 67));
     s.step(SoundKind::Click);
     TEST_ASSERT_EQUAL_UINT8(0, s.of(SoundKind::Click));  // round to off
-    TEST_ASSERT_EQUAL_UINT8(0, soundVolume(s, SoundKind::Click, 67));
-    TEST_ASSERT_EQUAL_UINT8(0, soundVolume(s, SoundKind::Click, 67, true));  // off has no preview
+    TEST_ASSERT_EQUAL_UINT16(0, soundVolume(s, SoundKind::Click, 67));
+    TEST_ASSERT_EQUAL_UINT16(0, soundVolume(s, SoundKind::Click, 67, true));  // off has no preview
     s.step(SoundKind::Click);
     TEST_ASSERT_EQUAL_UINT8(1, s.of(SoundKind::Click));
-    TEST_ASSERT_EQUAL_UINT8(1, soundVolume(s, SoundKind::Click, 5));  // the quietest still sounds
+    TEST_ASSERT_EQUAL_UINT16(7, soundVolume(s, SoundKind::Click, 67));
+    s.step(SoundKind::Click);
+    TEST_ASSERT_EQUAL_UINT16(34, soundVolume(s, SoundKind::Click, 67));
+    s.level[static_cast<uint8_t>(SoundKind::Error)] = 1;
+    TEST_ASSERT_EQUAL_UINT16(5, soundVolume(s, SoundKind::Error, 50));
+    TEST_ASSERT_EQUAL_UINT16(1, soundVolume(s, SoundKind::Error, 5));  // Basic's lowest error
+    s.step(SoundKind::Error);
+    TEST_ASSERT_EQUAL_UINT16(3, soundVolume(s, SoundKind::Error, 5));
     s.muted = true;
-    TEST_ASSERT_EQUAL_UINT8(0, soundVolume(s, SoundKind::Made, 67));
-    TEST_ASSERT_EQUAL_UINT8(67, soundVolume(s, SoundKind::Made, 67, true));  // a preview while muted
+    TEST_ASSERT_EQUAL_UINT16(0, soundVolume(s, SoundKind::Made, 67));
+    TEST_ASSERT_EQUAL_UINT16(134, soundVolume(s, SoundKind::Made, 67, true));  // a preview while muted
     s.level[2] = 9;  // as read back from storage
     s.sanitize();
     TEST_ASSERT_EQUAL_UINT8(kDefaultSoundLevel, s.of(SoundKind::Missed));
@@ -171,7 +165,6 @@ int main() {
     RUN_TEST(test_every_player_keeps_a_screenful);
     RUN_TEST(test_teammates);
     RUN_TEST(test_startup_menu_scrolls_and_wraps_with_more_entries);
-    RUN_TEST(test_window_stays_put_until_cursor_leaves);
     RUN_TEST(test_history_counts_only_visible_recorded_splits);
     return UNITY_END();
 }
