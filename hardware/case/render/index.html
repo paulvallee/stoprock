@@ -37,7 +37,7 @@ if (cut) {
   const side = new THREE.DirectionalLight(0xffffff, 1.6); side.position.set(120, 70, 90); scene.add(side);
 }
 if (view.startsWith('fit') || view === 'dial-front' || view.startsWith('side-face') || view === 'top-face' || view === 'tab-exploded' || view === 'tab-close' || view === 'dial-close') await add('model-coreink.stl', mat(0xe9e9e4, { roughness: 0.5 }));
-if (!cut && view !== 'dial-close' && !view.startsWith('side-face') && view !== 'top-face' && !view.startsWith('tab-') && view !== 'tub' && view !== 'buttons-in' && view !== 'dial-front' && view !== 'bezel' && view !== 'mount' && view !== 'back' && !view.startsWith('fit')) {
+if (!cut && !view.startsWith('full-') && view !== 'dial-close' && !view.startsWith('side-face') && view !== 'top-face' && !view.startsWith('tab-') && view !== 'tub' && view !== 'buttons-in' && view !== 'dial-front' && view !== 'bezel' && view !== 'mount' && view !== 'back' && !view.startsWith('fit')) {
   const dz = exploded ? 8 : 0;
   const dev = new THREE.Mesh(new THREE.BoxGeometry(40, 56, 16), mat(0xd6dbe2, { roughness: 0.5 }));   // the CoreInk, a cooler white to tell it apart
   dev.position.set(22.5, 30.5, 10.5 + dz); group.add(dev);
@@ -59,6 +59,16 @@ if (view.startsWith('side-face') || view === 'tab-exploded' || view === 'tab-clo
   const wheel = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.5, 2.4, 64), mat(0x2b2d31, { roughness: 0.6 }));
   wheel.rotation.x = Math.PI / 2; wheel.position.set(42.4 - 7.5, 38.4, 12.45); group.add(wheel);
 }
+if (view.startsWith('full-')) {   // the whole case with the CoreInk, assembled, or (-x) exploded a little
+  const E = view.endsWith('-x') ? 7 : 0;
+  group.children[1].position.z = E;                                   // the bezel
+  const dev = await add('model-coreink.stl', mat(0xd6dbe2, { roughness: 0.5 }), [0, 0, E / 2]);
+  const tex = await new THREE.TextureLoader().loadAsync('screen.png'); tex.colorSpace = THREE.SRGBColorSpace;
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(27.6, 27.6), new THREE.MeshBasicMaterial({ map: tex }));
+  scr.position.set(22.6, 33.4, 18.45 + E / 2); group.add(scr);
+  const wheel = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.5, 2.4, 64), mat(0x2b2d31, { roughness: 0.6 }));
+  wheel.rotation.x = Math.PI / 2; wheel.position.set(42.4 - 7.5, 38.4, 12.45 + E / 2); group.add(wheel);
+}
 if (view === 'bezel') group.children[0].visible = false;
 if (view === 'tub' || view === 'buttons-in' || view === 'dial-front' || view === 'top-face') group.children[1].visible = false;
 group.position.set(-22.5, -30.5, -10.5);
@@ -73,6 +83,10 @@ const views = {
   'fit-back': [[-25, 20, -130], [-12, 12, -10]],
   rocker: [[115, 30, 25], [22, 9, 0]],
   'side-face': [[230, 4, 1.0], [22.5, 4, 1.0]],
+  'full-top': [[0, 0, 260], [0, 0, 0]],
+  'full-top-x': [[45, -110, 215], [0, 0, 4]],
+  'full-side': [[260, 0, 1.5], [0, 0, 1.5]],
+  'full-side-x': [[245, -60, 55], [0, 0, 4]],
   'tab-exploded': [[125, 15, 95], [21, 6, 14]],
   'tab-close': [[70, 8, 45], [21, 8, 9]],
   'dial-close': [[60, -4, 40], [22, 8, 9]],
@@ -97,9 +111,9 @@ const views = {
   'broom-side': [[210, 25, -20], [0, 0, -14]],
 };
 const [pos, look] = views[view] || views.front;
-const cam = new THREE.PerspectiveCamera((view === 'side-face' || view === 'top-face') ? 13 : view === 'tab-exploded' ? 22 : (view === 'side-face-tilt' ? 16 : 30), W / H, 1, 2000);
+const cam = new THREE.PerspectiveCamera(view.startsWith('full-') ? 19 : (view === 'side-face' || view === 'top-face') ? 13 : view === 'tab-exploded' ? 22 : (view === 'side-face-tilt' ? 16 : 30), W / H, 1, 2000);
 if (view.startsWith('top-down')) cam.up.set(0, 0, -1);
-if (view.startsWith('side-face')) cam.up.set(0, 0, 1);   // the right side face-on, lying on its back: the front up   // looking down on the top, the front towards you
+if (view.startsWith('side-face') || view === 'full-side' || view === 'full-side-x') cam.up.set(0, 0, 1);   // the right side face-on, lying on its back: the front up   // looking down on the top, the front towards you
 cam.position.set(...pos);
 cam.lookAt(...look);
 renderer.render(scene, cam);

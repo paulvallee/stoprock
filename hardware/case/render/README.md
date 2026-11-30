@@ -17,6 +17,7 @@ python3 usb.py                     # -> ../usb-mockup.png (needs model-coreink.s
 python3 dial.py                    # -> ../dial-mockup.png (needs model-coreink.stl; after node shoot.js rocker dial-front)
 python3 sideview.py                # -> ../rocker-side-view.png (after node shoot.js side-face)
 python3 topview.py                 # -> ../rocker-top-view.png (after node shoot.js top-face)
+python3 fullviews.py               # -> ../assembled-views.png (after node shoot.js full-top full-top-x full-side full-side-x)
 ```
 
 `hardware/case/preview.png` is those five views side by side, with captions.
