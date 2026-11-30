@@ -8,8 +8,8 @@ is for fit testing, and the design will likely change once printed.
 
 | File | Part | Size (mm, as oriented in the file) | Volume | Approx. weight (TPU) |
 |---|---|---|---|---|
-| `stoprock-case-tub.stl` | Tub: back and walls, two buttons, openings, strap tunnel, cord holes, logo on the back | 49.0 x 65.0 x 23.0 | 17.5 cm³ | 21 g |
-| `stoprock-case-bezel.stl` | Bezel: front frame round the screen, faceted front | 44.2 x 59.3 x 5.1 | 4.9 cm³ | 6 g |
+| `stoprock-case-tub.stl` | Tub: back and walls, two buttons, openings, strap tunnel, cord holes, logo on the back | 50.0 x 66.0 x 23.2 | 17.9 cm³ | 22 g |
+| `stoprock-case-bezel.stl` | Bezel: front frame round the screen, faceted front | 44.0 x 59.1 x 5.1 | 4.9 cm³ | 6 g |
 
 Units are millimetres. Both files are already oriented for printing, each standing on its flat back
 (the bezel's faceted front facing up). `preview.png` shows both parts and how they fit.
