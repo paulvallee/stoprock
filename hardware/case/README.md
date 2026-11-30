@@ -67,6 +67,11 @@ Above the wheel, the CoreInk's own channel wall forms the mirrored step, under t
 is glued in (the snap doesn't hold), so it now fills the tub's rabbet, groove and the tab's seams
 with no gaps. `dial-mockup.png` shows it.
 
+**Speaker.** The CoreInk's buzzer most likely sounds through two small notches in its top face,
+beside the top key (to confirm by covering them while it beeps), which the top wall would seal. One
+rounded slot goes straight up through the top wall over them, 0.5 mm clear of them, but stopping
+0.8 mm short of the top button's slit so the button's strip stays whole. `speaker-mockup.png` shows it.
+
 **Mount.** One tunnel runs across the back (21 x 2 mm, open at both sides; the TPU stretches for a
 3 mm cord). A lanyard cord through it, its ends meeting at a sliding cord-lock bead above the case,
 hangs the case upright and centred. On a broom, a silicone band (about 20 x 1 mm) goes through the

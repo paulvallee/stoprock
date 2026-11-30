@@ -86,6 +86,16 @@ SCREEN_CY = dev(y=mid(_f["screen_window"]["y"]))
 # (coreink.json: top "key", right "power_key"). In case coordinates: along the wall (h) and z.
 TOP_KEY = dict(h=[dev(x=v) for v in _t["key"]["x"]], z=[dev(z=v) for v in _t["key"]["z"]],
                round_end=_t["key"]["rounded_end"], r=_t["key"]["corner_radius"])
+# Speaker slot: the CoreInk's buzzer most likely sounds through two small notches in its top face,
+# beside the top key (coreink.json "sound_notches"), which the top wall would seal: one rounded slot
+# straight up through the wall over them, SPEAKER_MARGIN clear of them, but stopping SPEAKER_WEB short
+# of the top button's slits so the button's strip stays whole.
+SPEAKER_SLOT = True
+SPEAKER_MARGIN = 0.5
+SPEAKER_WEB = 0.8
+_sn = _t["sound_notches"]
+SPEAKER = dict(x=[dev(x=min(r[0] for r in _sn["x"])) - SPEAKER_MARGIN, dev(x=max(r[1] for r in _sn["x"])) + SPEAKER_MARGIN],
+               z=[dev(z=_sn["z"][0]) - SPEAKER_MARGIN, dev(z=_sn["z"][1]) + SPEAKER_MARGIN])
 SIDE_KEY = dict(h=[dev(y=v) for v in _r["power_key"]["y"]], z=[dev(z=v) for v in _r["power_key"]["z"]],
                 round_end=_r["power_key"]["rounded_end"], r=_r["power_key"]["corner_radius"])
 # Rocker (dial) window, right side: centred on the dial wheel's slot (where its rim comes through
@@ -375,6 +385,13 @@ def tub():
     lift = (0, 0, DEV_Z1 - z_cut + 0.1)
     over = Manifold.batch_boolean([Manifold.batch_hull([p, p.translate(lift)]) for p in rocker_opening_pieces()], OpType.Add)
     body -= over ^ Manifold.cube((CW + 1 - x_in + 0.05, CH, DEV_Z1 - z_cut + 0.1)).translate((x_in - 0.05, 0, z_cut - 0.05))
+
+    # the speaker slot in the top wall, over the CoreInk's sound notches
+    if SPEAKER_SLOT:
+        sx0, sx1 = SPEAKER["x"][0], min(SPEAKER["x"][1], strip_geom(TOP_KEY)["h0"] - SPEAKER_WEB)
+        sz0, sz1 = SPEAKER["z"]
+        body -= prism_y((sx0 + sx1) / 2, (sz0 + sz1) / 2, sx1 - sx0, sz1 - sz0, (sz1 - sz0) / 2 - 0.01,
+                        CH / 2 + CAV_H / 2 - 0.5, CH + 0.5)
 
     # rocker opening in the right wall (and the fill): see rocker_opening()
     body -= rocker_opening()
