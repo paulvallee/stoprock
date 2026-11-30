@@ -38,9 +38,9 @@ def size(name):
     return f"{e[0]:.1f} x {e[1]:.1f} x {e[2]:.1f} mm, {m.volume / 1000:.1f} cm3"
 
 
-sheet([("front", "Assembled, front"), ("bezel", "Bezel: faceted front"), ("right", "Right side: rocker cut-out, power pad"),
-       ("exploded", "Exploded: tub, CoreInk, bezel"), ("tub", "Tub alone: pocket, USB-C opening, top pad"),
-       ("back", "Back: debossed wordmark, reset pinhole")],
+sheet([("front", "Assembled, front"), ("bezel", "Bezel: faceted front"), ("right", "Right side: rocker window, power pad"),
+       ("exploded", "Exploded: tub, CoreInk, bezel"), ("tub", "Tub alone: pocket, USB-C opening, speaker slot"),
+       ("back", "Back: wordmark, reset pinhole, cord holes")],
       "stoprock case: two TPU parts (tub + bezel) for an M5Stack CoreInk",
       f"Tub {size('tub')}   |   Bezel {size('bezel')}   |   TPU 95A   |   white TPU; the blue-grey block is the CoreInk, for context",
       HERE.parent / "preview.png", 3)
