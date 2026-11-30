@@ -263,15 +263,17 @@ def button(k, prism):
 
 def bezel_tab_y():
     """The bezel tab's y range: the rocker opening's at the case's outer face, plus 1 mm each end."""
-    y0, y1, _, _, _ = rocker_outline(CW)
+    y0, y1 = rocker_outline(CW)[:2]
     return y0 - 1.0, y1 + 1.0
 
 
 def rocker_outline(x):
-    """The rocker opening at depth x (case coordinates): (y0, y1, z0, z1, corner radius). Every side
-    carries on the CoreInk's own shell round the wheel's slot: below, its 45-degree slope (x + z =
-    ROCKER_BEVEL); above, the same slope mirrored about the slot; at the ends, its flare along the
-    dial (coreink.json "end_flare" mm along it per mm outwards, from the slot's ends at x 38)."""
+    """The rocker opening at depth x (case coordinates): (y0, y1, z0, z1, bottom corner radius, top
+    corner radius). Every side carries on the CoreInk's own shell round the wheel's slot: below, its
+    45-degree slope (x + z = ROCKER_BEVEL); above, the same slope mirrored about the slot; at the ends,
+    its flare along the dial (coreink.json "end_flare" mm along it per mm outwards, from the slot's
+    ends at x 38). The top corners are rounded only above the bezel's back (DEV_Z1), so the whole
+    curve is the bezel's and the tub's part of each end runs straight up to it."""
     sy, sz = _ch["wheel_slot_y"], _ch["wheel_slot_z"]
     x0 = dev(x=_ch["x"][0] + 0.1)                      # the slot's ends are measured here (x 38)
     k = _ch["end_flare"]
@@ -279,16 +281,41 @@ def rocker_outline(x):
     z0 = ROCKER_BEVEL - x
     z1 = 2 * zc - z0
     y0, y1 = dev(y=sy[0]) - k * (x - x0), dev(y=sy[1]) + k * (x - x0)
-    r = min(ROCKER_SLOT_R + (x - x0), (z1 - z0) / 2 - 0.01)
-    return y0, y1, z0, z1, r
+    rb = min(ROCKER_SLOT_R + (x - x0), (z1 - z0) / 2 - 0.01)
+    rt = max(0.0, min(z1 - DEV_Z1, (z1 - z0) / 2 - 0.01))
+    return y0, y1, z0, z1, rb, rt
+
+
+def rounded_box_x(y0, y1, z0, z1, rb, rt, x_a, x_b, n=10):
+    """A box from y0..y1 by z0..z1 (its corners rounded: rb at the bottom, rt at the top), from x_a to x_b."""
+    pts = []
+    for (cy, cz, r, a0) in ((y1 - rb, z0 + rb, rb, -90), (y1 - rt, z1 - rt, rt, 0), (y0 + rt, z1 - rt, rt, 90), (y0 + rb, z0 + rb, rb, 180)):
+        if r <= 1e-3:                                  # a sharp corner
+            pts.append(((y1 if a0 in (-90, 0) else y0), (z1 if a0 in (0, 90) else z0)))
+            continue
+        for a in np.radians(np.linspace(a0, a0 + 90, n)):
+            pts.append((cy + r * np.cos(a), cz + r * np.sin(a)))
+    # extruded along Z then turned so Z becomes +X: a 2D (u, v) lands at (x, v, -u)
+    cs = CrossSection([np.array([(-z, y) for y, z in pts])])
+    return Manifold.extrude(cs, x_b - x_a).rotate((0, 90, 0)).translate((x_a, 0, 0))
+
+
+def rocker_opening_pieces():
+    """The opening round the dial wheel (see rocker_outline), as two convex pieces: hulls of its outline
+    between depths where everything about it changes linearly (the top corners start rounding where
+    its top reaches the bezel)."""
+    def slice_at(x):
+        return rounded_box_x(*rocker_outline(x), x - 0.005, x + 0.005)
+    x_start = dev(x=_ch["x"][0]) + 0.05
+    x_joint = DEV_Z1 + ROCKER_BEVEL - 2 * dev(z=mid(_ch["wheel_slot_z"]))     # where the top reaches the bezel
+    return [Manifold.batch_hull([slice_at(x_start), slice_at(x_joint)]),
+            Manifold.batch_hull([slice_at(x_joint), slice_at(CW + 0.5)])]
 
 
 def rocker_opening():
-    """The opening round the dial wheel, through the tub and the bezel (see rocker_outline)."""
-    def slice_at(x):
-        y0, y1, z0, z1, r = rocker_outline(x)
-        return prism_x((y0 + y1) / 2, (z0 + z1) / 2, y1 - y0, z1 - z0, r, x - 0.005, x + 0.005)
-    return Manifold.batch_hull([slice_at(dev(x=_ch["x"][0]) + 0.05), slice_at(CW + 0.5)])
+    """The opening round the dial wheel, through the tub and the bezel."""
+    a, b = rocker_opening_pieces()
+    return a + b
 
 
 # ------------------------------------------------------------------ the logo
@@ -345,8 +372,8 @@ def tub():
     z_cut = x_in - (ROCKER_BEVEL - 2 * (dev(z=mid(_ch["wheel_slot_z"]))))     # the mirrored slope at the wall's inside
     # (exactly what lies over the opening: the opening swept up to the bezel, so no notch is left
     # in the tub at its rounded corners)
-    op = rocker_opening()
-    over = Manifold.batch_hull([op, op.translate((0, 0, DEV_Z1 - z_cut + 0.1))])
+    lift = (0, 0, DEV_Z1 - z_cut + 0.1)
+    over = Manifold.batch_boolean([Manifold.batch_hull([p, p.translate(lift)]) for p in rocker_opening_pieces()], OpType.Add)
     body -= over ^ Manifold.cube((CW + 1 - x_in + 0.05, CH, DEV_Z1 - z_cut + 0.1)).translate((x_in - 0.05, 0, z_cut - 0.05))
 
     # rocker opening in the right wall (and the fill): see rocker_opening()

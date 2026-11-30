@@ -80,7 +80,7 @@ def layer(z):
     d.rectangle([x_end, 0, img.width, img.height], fill=BG)
     d.rectangle([0, 50 + pad + (b1 - b0) * S2, img.width, img.height], fill=BG)
     d.text((pad, 10), "A print layer through the wheel", font=bold, fill=(30, 30, 30))
-    y0, y1, _, _, _ = case.rocker_outline(43.8)
+    y0, y1 = case.rocker_outline(43.8)[:2]
     labels = [(43.8, y1 + 0.3, "the end: the CoreInk's flare carried on"),
               (43.8, y0 - 0.3, "the other end, the same"),
               (39.0, 38.0, "CoreInk (the wheel's slot between its ends)"),

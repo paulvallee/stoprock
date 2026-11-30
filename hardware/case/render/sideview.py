@@ -44,10 +44,10 @@ def dim(y, za, zb, text, side=1):
 d.text((20, 10), "The right side, face-on (the case lying on its back, its front up)", font=bold, fill=(30, 30, 30))
 rrect(y0 + 0.2, y1 - 0.2, z_back, z_front, 0.3, fill=(214, 214, 210), outline=(120, 120, 120))          # the case's side
 # the opening at the outside face, the CoreInk's slot and the wheel in it
-oy0, oy1, oz0, oz1, orr = case.rocker_outline(case.CW)
+oy0, oy1, oz0, oz1, orr, _ = case.rocker_outline(case.CW)
 rrect(oy0, oy1, oz0, oz1, orr, fill=(120, 124, 130))
 x_in = case.CW / 2 + case.CAV_W / 2
-iy0, iy1, iz0, iz1, irr = case.rocker_outline(x_in)
+iy0, iy1, iz0, iz1, irr, _ = case.rocker_outline(x_in)
 d_in = iz1 - sz[1]
 rrect(iy0, iy1, iz0, iz1, irr, fill=(150, 154, 160))
 rrect(sy[0], sy[1], sz[0], sz[1], 0.5, fill=(40, 42, 46))

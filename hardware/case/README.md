@@ -58,7 +58,8 @@ below the wheel its shell steps in and then slopes down and out at 45 degrees, a
 carries that slope straight on to the outside; above the wheel the same section is mirrored, straight
 out to the case's outside. At the ends the CoreInk's shell flares out along the dial (1.56 mm along
 it per mm outwards), and the opening carries that on too: every side of it continues the CoreInk's
-own angle, vertically and horizontally. Because the wheel sits nearer the front, the mirrored top reaches almost to
+own angle, vertically and horizontally. The window's top corners are rounded only within the bezel,
+so the whole curve is the bezel's and the tub's part of each end runs straight up to it. Because the wheel sits nearer the front, the mirrored top reaches almost to
 the front edge, where the tub's rim would be a thin flap; so along the dial the bezel takes over: the
 tub's rim is cut away and the bezel reaches out to the case's outer face, its underside the mirrored
 45-degree slope (it prints lying on its back, so the slope builds up from the plate unsupported).
