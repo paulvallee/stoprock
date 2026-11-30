@@ -144,7 +144,12 @@ LOOP = None  # the old corner loop (dict(c=(-1.5, CH + 1.5), r_out=5.75, r_in=2.
 # The back stays flat, so the tub prints standing on it (two rails down the back were dropped: the
 # tub would have stood on them).
 MOUNT_BACK = 2.0                 # how much thicker the back is (outer back at z = -MOUNT_BACK)
-TUNNEL = dict(cy=DEV_TOP - 16.0, w=21.0, z0=-0.6, z1=1.4)   # across X; 21 x 2 mm opening
+TUNNEL = dict(cy=DEV_TOP - 18.0, w=21.0, z0=-0.6, z1=1.4)   # across X; 21 x 2 mm opening, 1 mm clear of the cord hole
+# Cord hole, for dangling it on a lanyard: front to back through the case in line with the CoreInk's
+# own corner hole at its top left (seen from the front), so a cord goes through case and device and
+# girth-hitches round the corner. Only that one: the top right one would cut the wordmark's end.
+CORD_HOLES = [dev(x=c[0], y=c[1]) for c in _f["corner_holes"]["centres"] if tuple(c) == (4, 52)]
+CORD_D = _f["corner_holes"]["diameter"]                # the device's bore (its back counterbore is wider)
 RAILS = None   # was dict(dx=10.5, w=3.0, h=1.2, y0=8.0, y1=CH - 8.0): rails down the back
 
 # The stoprock wordmark debossed in the back, below the tunnel, mirrored so it reads from behind
@@ -439,6 +444,10 @@ def tub():
     # and the TPU flexes enough to press the reset through it
     body -= Manifold.cylinder(MOUNT_BACK + TUNNEL["z0"] + 1.0, 0.9, circular_segments=SEG).translate((RESET[0], RESET[1], -MOUNT_BACK - 0.5))
 
+    # the cord hole, through the back (the device's bore carries it on to the bezel's)
+    for x, y in CORD_HOLES:
+        body -= Manifold.cylinder(FLOOR + MOUNT_BACK + 1.0, CORD_D / 2, circular_segments=SEG).translate((x, y, -MOUNT_BACK - 0.5))
+
     # the wordmark, debossed
     lg = LOGO_BACK
     t = np.radians(lg["angle"])
@@ -556,6 +565,8 @@ def bezel():
     ty = bezel_tab_y()
     plate += Manifold.cube((CW - bt["x0"] + 0.1, ty[1] - ty[0], CT - DEV_Z1)).translate((bt["x0"] - 0.1, ty[0], DEV_Z1))
     plate -= rocker_opening()                          # the rocker opening's top: its mirrored 45-degree slope
+    for x, y in CORD_HOLES:                            # the cord hole
+        plate -= Manifold.cylinder(CT + 5 - DEV_Z1 + 1, CORD_D / 2, circular_segments=SEG).translate((x, y, DEV_Z1 - 1))
     return plate
 
 
