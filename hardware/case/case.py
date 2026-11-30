@@ -139,12 +139,12 @@ RESET = (dev(x=mid(_k["reset_button"]["x"])), dev(y=mid(_k["reset_button"]["y"])
 LOOP = None  # the old corner loop (dict(c=(-1.5, CH + 1.5), r_out=5.75, r_in=2.5, t=3.5)); replaced by the mount
 
 # Back mount, for a lanyard or a broom: the back is thicker and has one tunnel running across it,
-# open at both sides, in the upper third. A lanyard cord through it hangs the case upright and
+# open at both sides, level with the rocker window. A lanyard cord through it hangs the case upright and
 # centred; a silicone band through it (its bonded overlap inside) holds the case on a broom handle.
 # The back stays flat, so the tub prints standing on it (two rails down the back were dropped: the
 # tub would have stood on them).
 MOUNT_BACK = 2.0                 # how much thicker the back is (outer back at z = -MOUNT_BACK)
-TUNNEL = dict(cy=DEV_TOP - 18.0, w=21.0, z0=-0.6, z1=1.4)   # across X; 21 x 2 mm opening, 1 mm clear of the cord hole
+TUNNEL = dict(cy=dev(y=mid(_ch["wheel_slot_y"])), w=21.0, z0=-0.6, z1=1.4)   # across X; 21 x 2 mm opening, centred on the rocker window
 # Cord hole, for dangling it on a lanyard: front to back through the case in line with the CoreInk's
 # own corner hole at its top left (seen from the front), so a cord goes through case and device and
 # girth-hitches round the corner. Only that one: the top right one would cut the wordmark's end.

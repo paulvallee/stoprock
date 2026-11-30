@@ -76,7 +76,7 @@ beside the top key (to confirm by covering them while it beeps), which the top w
 rounded slot goes straight up through the top wall over them, 0.5 mm clear of them, but stopping
 0.8 mm short of the top button's slit so the button's strip stays whole. `speaker-mockup.png` shows it.
 
-**Mount.** One tunnel runs across the back (21 x 2 mm, open at both sides; the TPU stretches for a
+**Mount.** One tunnel runs across the back, centred on the rocker window's height (21 x 2 mm, open at both sides; the TPU stretches for a
 3 mm cord). A lanyard cord through it, its ends meeting at a sliding cord-lock bead above the case,
 hangs the case upright and centred. On a broom, a silicone band (about 20 x 1 mm) goes through the
 tunnel and round the handle, and its ends are overlapped and bonded with a silicone adhesive, the
@@ -91,4 +91,4 @@ TPU flexes enough to press the reset through it. The mount replaced a corner lan
 the top left corner (seen from the front), in line with the CoreInk's own corner hole: a cord goes
 through case and device and girth-hitches round the corner (`cord-hole.png`). Only that corner: the
 top right one would cut the end of the wordmark, and the bottom ones would hang it upside down. The
-tunnel sits 2 mm lower than it did, so 1.1 mm of back is left between it and the hole.
+tunnel sits centred on the rocker window (y 38.4, 4.2 mm lower than it first was), well clear of the hole.
