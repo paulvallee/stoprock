@@ -35,7 +35,7 @@ ren = ren.resize((ren.width * H // ren.height, H), Image.LANCZOS)
 s = Image.new("RGB", (W + ren.width + 40, H + 170), (244, 244, 242))
 sd = ImageDraw.Draw(s)
 sd.text((20, 15), "The back: the wordmark along the diagonal", font=bold, fill=(30, 30, 30))
-sd.text((20, 58), f"{case.LOGO_BACK['w']:g} mm long (was 34), debossed {case.LOGO_BACK['depth']:g} mm, reading from top "
+sd.text((20, 58), f"{case.LOGO_BACK['w']:g} mm long (was 34), debossed {case.LOGO_BACK['depth']:g} mm (0.8 mm left over the strap tunnel), reading from top "
         "left down to bottom right, seen from behind.", font=reg, fill=(90, 90, 90))
 s.paste(img, (10, 110))
 s.paste(ren, (30 + W, 110))

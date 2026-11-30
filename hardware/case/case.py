@@ -148,7 +148,7 @@ RAILS = None   # was dict(dx=10.5, w=3.0, h=1.2, y0=8.0, y1=CH - 8.0): rails dow
 # The stoprock wordmark debossed in the back, below the tunnel, mirrored so it reads from behind
 # (along the back's diagonal from top left to bottom right as seen from behind, the one away from the
 # reset pinhole; as long as fits 3 mm in from the edge)
-LOGO_BACK = dict(w=58.0, angle=-float(np.degrees(np.arctan2(CH, CW))), offset=0.0, depth=0.5)
+LOGO_BACK = dict(w=58.0, angle=-float(np.degrees(np.arctan2(CH, CW))), offset=0.0, depth=0.6)   # leaves 0.8 mm (4 layers) over the strap tunnel
 
 
 # ------------------------------------------------------------------ shape helpers
