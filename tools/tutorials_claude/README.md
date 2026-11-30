@@ -1,7 +1,7 @@
-# Tutorial cards: Claude's proposal
+# Tutorial cards
 
 The tutorial cards shown by the device's Tutorials menu. `python3 tools/tutorials.py` stores them in
-the firmware (`firmware/lib/stoprock_ui/src/tutorial_data.cpp`), each card whole, about 5 KB.
+the firmware (`firmware/lib/stoprock_ui/src/tutorial_data.cpp`). Each card is a 200 × 200 1-bit bitmap, about 5 KB. The generator builds all four orientations and shares identical bitmaps between them. The standalone preview command below renders the 0° decks.
 
     python3 tools/tutorials_claude/build.py
 
@@ -23,7 +23,7 @@ Timing first (Hog to hog only right after Time a stone, as a way to time one), t
 
 | Card | Lines |
 |---|---|
-| Timing buttons | Press the top or side / button at each line. |
+| Timing buttons | Press either button / to time a stone. |
 | Time a stone | Press at back or tee line, / then at each hog line. |
 | Read the times | The big numbers show the / last stone you timed. |
 | Who's throwing | The highlight moves by / itself, or use the rocker. |
@@ -44,11 +44,9 @@ Timing first (Hog to hog only right after Time a stone, as a way to time one), t
 - Words used the same way everywhere: press, hold, double-click, the middle (of the rocker), time.
 - Drawn as the screen draws it: B2H black on white, H2H white on black; made a filled rock, missed an
   X in a ring; the selected player's header inverted; the big times in the device's DSEG digits.
-- The device drawn from `hardware/coreink/coreink.json`, every button where it really is; the rocker
-  labelled but left outlined, so it isn't mistaken for a timing button.
+- Draw the timing controls at their measured positions from `hardware/coreink/coreink.json`. Leave the rocker out of the Timing buttons card. The other diagrams teach rocker controls where they are used.
 - Shapes and arrows drawn at 4x and reduced to 1 bit (smooth curves); text drawn at 1x in 1 bit (crisp).
-- Header: the deck, "3/12", the title. Footer: ▲ Back (not on the first card),
-  ● Done, ▼ Next (not on the last).
+- The header shows the deck, page count and title. The footer uses ▲ Back and ▼ Next in portrait, ◀ Back and ▶ Next in landscape, and ● Done throughout. The first card omits Back and the last omits Next.
 
 ## Ideas taken from the alternative set (assets/screens/codex)
 

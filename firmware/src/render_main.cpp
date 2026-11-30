@@ -1,10 +1,12 @@
 // Host tool: draws the firmware's screens to PBM files so they can be compared with
 // the mockups (tools/compare_render.py). Built only in the `render` environment.
 #include <stdio.h>
+#include <stdlib.h>
 
 #include <initializer_list>
 
 #include "screens.h"
+#include "refresh_schedule.h"
 #include "startup_menu.h"
 
 #include <utility>
@@ -14,10 +16,18 @@ using namespace stoprock;
 
 static void writePbm(const Canvas& c, const char* path) {
     FILE* f = fopen(path, "wb");
-    if (!f) { perror(path); return; }
-    fprintf(f, "P4\n%d %d\n", Canvas::W, Canvas::H);
-    fwrite(c.data(), 1, Canvas::STRIDE * Canvas::H, f);
-    fclose(f);
+    if (!f) {
+        perror(path);
+        exit(EXIT_FAILURE);
+    }
+    const size_t size = Canvas::STRIDE * Canvas::H;
+    const bool written = fprintf(f, "P4\n%d %d\n", Canvas::W, Canvas::H) > 0 &&
+                         fwrite(c.data(), 1, size, f) == size;
+    const bool closed = fclose(f) == 0;
+    if (!written || !closed) {
+        fprintf(stderr, "Could not finish writing %s\n", path);
+        exit(EXIT_FAILURE);
+    }
     printf("wrote %s\n", path);
 }
 
@@ -51,13 +61,13 @@ int main(int argc, char** argv) {
         writePbm(c, path);
     }
 
-    drawLeague(c, league, nl, shots, 1, 3, false, Tip::None, Waiting::None, Focus::Players, {1, 2, true});
+    drawLeague(c, league, nl, shots, 1, 3, false, Tip::None, Waiting::None, Focus::Players, {2, true});
     snprintf(path, sizeof path, "%s/league-history.pbm", dir);
     writePbm(c, path);
 
     ShotLog coachShots(ShotLog::kCoachSlots);
     for (bool made : {true, false, true, true, false, true}) coachShots.add(made);
-    drawCoachTimer(c, many, 12, coachShots, Waiting::None, 4, Tip::None, Focus::Players, {2, 2, true});
+    drawCoachTimer(c, many, 12, coachShots, Waiting::None, 4, Tip::None, Focus::Players, {2, true});
     snprintf(path, sizeof path, "%s/coach1-history.pbm", dir);
     writePbm(c, path);
 
@@ -70,13 +80,10 @@ int main(int argc, char** argv) {
     drawCompetition(c, league, nl, 1, 3, false);
     snprintf(path, sizeof path, "%s/competition-them-right.pbm", dir);
     writePbm(c, path);
-    drawCompetition(c, league, nl, 1, 1, false, Tip::None, Waiting::None, {1});
-    snprintf(path, sizeof path, "%s/competition-columns-right.pbm", dir);
-    writePbm(c, path);
-    drawCompetition(c, league, nl, 1, 3, false, Tip::None, Waiting::None, {1, 2, true});
+    drawCompetition(c, league, nl, 1, 3, false, Tip::None, Waiting::None, {2, true});
     snprintf(path, sizeof path, "%s/competition-history.pbm", dir);
     writePbm(c, path);
-    drawCompetition(c, league, nl, 1, 3, false, Tip::None, Waiting::None, {1, 0, true});
+    drawCompetition(c, league, nl, 1, 3, false, Tip::None, Waiting::None, {0, true});
     snprintf(path, sizeof path, "%s/competition-history-top.pbm", dir);
     writePbm(c, path);
     for (uint8_t me = 0; me < 4; ++me) {  // each position as yours, the cursor on each column
@@ -127,11 +134,47 @@ int main(int argc, char** argv) {
             writePbm(c, path);
         }
     }
-    for (const auto mode : {GameMode::Basic, GameMode::Competition, GameMode::League, GameMode::Coach}) {
-        for (uint8_t page = 0; page < tutorialPageCount(mode); ++page) {
-            drawTutorial(c, mode, page);
-            snprintf(path, sizeof path, "%s/tutorial-%s-%02u.pbm", dir, modeName(mode), page + 1u);
-            writePbm(c, path);
+    menuSelection = {};
+    for (int i = 0; i < kPreferencesMenuCount; ++i) {
+        menuSelection.select(i, kPreferencesMenuCount);
+        drawStartupMenu(c, kPreferencesMenuItems, kPreferencesMenuCount, menuSelection, kPreferencesHeading);
+        snprintf(path, sizeof path, "%s/preferences%d.pbm", dir, i);
+        writePbm(c, path);
+    }
+    Canvas physical;
+    for (uint8_t i = 0; i < kScreenRotationCount; ++i) {
+        const auto rotation = static_cast<ScreenRotation>(i);
+        const unsigned angle = i * 90u;
+        auto writeRotated = [&](const char* name) {
+            physical.rotateFrom(c, rotation);
+            snprintf(path, sizeof path, "%s/%s-r%u.pbm", dir, name, angle);
+            writePbm(physical, path);
+        };
+        drawScreenMenu(c, rotation, {});
+        writeRotated("screen");
+        drawScreenMenu(c, rotation, {1, 0});
+        writeRotated("screen-back");
+        for (uint8_t interval : kRefreshIntervals) {
+            drawRefreshMenu(c, interval, {});
+            char name[24];
+            snprintf(name, sizeof name, "refresh-%u", static_cast<unsigned>(interval));
+            writeRotated(name);
+        }
+        drawRefreshMenu(c, kDefaultRefreshInterval, {1, 0});
+        writeRotated("refresh-back");
+        drawOffPage(c, 84, 11, rotation);
+        writeRotated("off-page");
+        drawBasic(c, many, 0, false, Tip::BasicIntro, Waiting::None, 0, rotation);
+        writeRotated("basic-intro");
+        drawCompetition(c, league, 0, 1, 0, false, Tip::SwitchOn, Waiting::None, {}, rotation);
+        writeRotated("position");
+        for (const auto mode : {GameMode::Basic, GameMode::Competition, GameMode::League, GameMode::Coach}) {
+            for (uint8_t page = 0; page < tutorialPageCount(mode); ++page) {
+                drawTutorial(c, mode, page, rotation);
+                char name[64];
+                snprintf(name, sizeof name, "tutorial-%s-%02u", modeName(mode), page + 1u);
+                writeRotated(name);
+            }
         }
     }
 

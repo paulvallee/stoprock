@@ -16,6 +16,7 @@ class MemStore : public KeyValueStore {
 public:
     std::map<std::string, std::vector<uint8_t>> data;
     int writes = 0;
+    std::string failKey;
 
     size_t get(const char* key, void* buf, size_t len) override {
         auto it = data.find(key);
@@ -23,13 +24,14 @@ public:
         memcpy(buf, it->second.data(), it->second.size());
         return it->second.size();
     }
-    bool put(const char* key, const void* d, size_t len) override {
+    StoreWrite put(const char* key, const void* d, size_t len) override {
+        if (failKey == key) return StoreWrite::Failed;
         auto p = static_cast<const uint8_t*>(d);
         data[key] = std::vector<uint8_t>(p, p + len);
         ++writes;
-        return true;
+        return StoreWrite::Saved;
     }
-    bool remove(const char* key) override { return data.erase(key) > 0; }
+    bool remove(const char* key) override { data.erase(key); return true; }
 };
 
 static constexpr uint16_t NONE = StoneTimes::kNoTime;
@@ -151,7 +153,7 @@ static void test_erase_all_keeps_counting_and_current_game() {
     db.setShots(1, 1, 1);
     db.startGame(2, true);
     db.setShots(2, 1, 2);                  // game 2 in progress
-    db.eraseAll();
+    TEST_ASSERT_TRUE(db.eraseAll());
     GameRecord g;
     TEST_ASSERT_FALSE(db.load(1, g));
     TEST_ASSERT_EQUAL_UINT32(3, db.current().id);  // re-stored under a new id
@@ -431,10 +433,10 @@ static void test_remove_last_stone() {
 class SmallStore : public MemStore {
 public:
     size_t limit = 0;
-    bool put(const char* key, const void* d, size_t len) override {
+    StoreWrite put(const char* key, const void* d, size_t len) override {
         size_t used = 0;
         for (auto& kv : data) if (kv.first != key) used += kv.second.size();
-        if (used + len > limit) return false;
+        if (used + len > limit) return StoreWrite::NoSpace;
         return MemStore::put(key, d, len);
     }
 };
@@ -452,6 +454,121 @@ static void test_full_flash_drops_the_oldest() {
     TEST_ASSERT_TRUE(db.load(db.lastId(), g));
     TEST_ASSERT_EQUAL_UINT16(40, g.stoneCount);  // the game being played was kept whole
     TEST_ASSERT_TRUE(db.firstId() > 1);           // older ones were dropped for it
+}
+
+static void test_overflow_stones_do_not_edit_saved_stones() {
+    MemStore st;
+    Databank db(st);
+    db.startGame(0, false);
+    for (int i = 0; i < GameRecord::kMaxStones; ++i) db.addStone(300, 1300, i, 1);
+    db.addStone(350, NONE, 128);
+    db.setLastHogToHog(1490, 129);
+    db.addStone(NONE, 1510, 130);
+    db.removeLastStone(131);
+    db.setLastPlayer(2, 132);
+    db.removeLastStone(133);
+    GameRecord g;
+    TEST_ASSERT_TRUE(db.load(1, g));
+    TEST_ASSERT_EQUAL_UINT16(128, g.stoneCount);
+    TEST_ASSERT_EQUAL_UINT16(1300, g.stones[127].hogToHog);
+    TEST_ASSERT_EQUAL_UINT8(1, g.stones[127].player);
+    db.removeLastStone(134);
+    db.addStone(350, 1490, 135, 3);
+    TEST_ASSERT_TRUE(db.load(1, g));
+    TEST_ASSERT_EQUAL_UINT16(128, g.stoneCount);
+    TEST_ASSERT_EQUAL_UINT16(1490, g.stones[127].hogToHog);
+}
+
+static void test_failed_record_write_keeps_existing_games() {
+    MemStore st;
+    Databank db(st, 2);
+    for (int game = 0; game < 2; ++game) {
+        db.startGame(game, false);
+        db.addStone(300, 1300, game);
+    }
+    st.failKey = "g3";
+    db.startGame(2, false);
+    db.addStone(300, 1300, 2);
+    GameRecord g;
+    TEST_ASSERT_TRUE(db.load(1, g));
+    TEST_ASSERT_TRUE(db.load(2, g));
+    TEST_ASSERT_EQUAL_UINT32(2, db.lastId());
+    TEST_ASSERT_EQUAL_UINT32(0, db.current().id);
+
+    st.failKey.clear();
+    db.endGame(70, 3);
+    TEST_ASSERT_TRUE(db.load(3, g));
+    TEST_ASSERT_EQUAL_UINT8(70, g.batteryEnd);
+    TEST_ASSERT_EQUAL_UINT32(2, db.firstId());
+}
+
+static void test_boot_recovers_record_written_before_index() {
+    MemStore st;
+    Databank db(st);
+    db.startGame(10, false);
+    db.addStone(300, 1300, 20);
+    db.startGame(30, false);
+    st.failKey = "meta";
+    db.addStone(350, 1450, 40);
+    Databank reboot(st);
+    st.failKey.clear();
+    reboot.begin();
+    GameRecord g;
+    TEST_ASSERT_TRUE(reboot.load(2, g));
+    TEST_ASSERT_EQUAL_UINT16(1450, g.stones[0].hogToHog);
+    reboot.startGame(50, false);
+    reboot.addStone(330, 1420, 60);
+    TEST_ASSERT_EQUAL_UINT32(3, reboot.current().id);
+}
+
+static void test_index_out_of_space_can_evict_oldest() {
+    class TightIndexStore : public MemStore {
+    public:
+        StoreWrite put(const char* key, const void* payload, size_t len) override {
+            if (strcmp(key, "meta") == 0 && data.count("g1") && data.count("g2"))
+                return StoreWrite::NoSpace;
+            return MemStore::put(key, payload, len);
+        }
+    } store;
+
+    Databank db(store);
+    db.startGame(0, false);
+    db.addStone(310, 1350, 1);
+    db.startGame(2, false);
+    db.addStone(350, 1450, 3);
+
+    Databank reboot(store);
+    reboot.begin();
+    GameRecord g;
+    TEST_ASSERT_EQUAL_UINT32(2, reboot.firstId());
+    TEST_ASSERT_TRUE(reboot.load(2, g));
+    TEST_ASSERT_EQUAL_UINT16(1450, g.stones[0].hogToHog);
+}
+
+static void test_basic_mode_round_trip_and_invalid_mode() {
+    MemStore st;
+    Databank db(st);
+    db.begin();
+    db.startGame(100, true, 85, GameMode::Basic);
+    db.addStone(347, 1392, 110);
+    GameRecord g;
+    TEST_ASSERT_TRUE(db.load(1, g));
+    TEST_ASSERT_TRUE(g.mode == GameMode::Basic);
+    TEST_ASSERT_EQUAL_UINT16(1, g.stoneCount);
+    TEST_ASSERT_EQUAL_UINT16(347, g.stones[0].backToHog);
+    TEST_ASSERT_EQUAL_UINT16(1392, g.stones[0].hogToHog);
+
+    char json[400];
+    Databank::toJson(g, json, sizeof json);
+    TEST_ASSERT_NOT_NULL(strstr(json, "\"mode\":\"basic\""));
+
+    uint8_t buf[Databank::kMaxRecordSize];
+    const size_t n = Databank::encode(g, buf);
+    buf[20] = static_cast<uint8_t>(GameMode::Basic) + 1;  // invalid mode
+    uint8_t c = 0x5A;
+    for (size_t i = 0; i + 1 < n; ++i) c = static_cast<uint8_t>((c << 1 | c >> 7) ^ buf[i]);
+    buf[n - 1] = c;
+    TEST_ASSERT_FALSE(Databank::decode(buf, n, g));
 }
 
 int main() {
@@ -474,5 +591,10 @@ int main() {
     RUN_TEST(test_version_5_times_and_guesses);
     RUN_TEST(test_full_flash_drops_the_oldest);
     RUN_TEST(test_remove_last_stone);
+    RUN_TEST(test_overflow_stones_do_not_edit_saved_stones);
+    RUN_TEST(test_failed_record_write_keeps_existing_games);
+    RUN_TEST(test_boot_recovers_record_written_before_index);
+    RUN_TEST(test_index_out_of_space_can_evict_oldest);
+    RUN_TEST(test_basic_mode_round_trip_and_invalid_mode);
     return UNITY_END();
 }

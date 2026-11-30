@@ -1,6 +1,7 @@
 // Unit tests for the timing engine and shot log (run with: pio test -e native)
 #include <unity.h>
 
+#include "refresh_schedule.h"
 #include "shots.h"
 #include "timing.h"
 
@@ -125,6 +126,64 @@ static void test_late_click_after_missed_deadline_starts_new_stone() {
     TEST_ASSERT_EQUAL(TimingEvent::BhClosed, o.closedFirst);
 }
 
+static void test_timeout_waits_for_in_window_edge_to_debounce() {
+    TimingEngine t;
+    t.click(sec(1));
+    const int64_t edge = sec(20.995);
+    TEST_ASSERT_EQUAL(TimingEvent::None, t.poll(sec(21.005), edge).event);
+    TEST_ASSERT_EQUAL(TimingEvent::HH, t.click(edge).event);
+
+    t.click(sec(25));
+    t.click(sec(28));
+    TEST_ASSERT_EQUAL(TimingEvent::None, t.poll(sec(48.005), sec(48)).event);
+    TEST_ASSERT_EQUAL(TimingEvent::BhClosed, t.poll(sec(48.020)).event);  // rejected edge
+
+    t.click(sec(50));
+    TEST_ASSERT_EQUAL(TimingEvent::Abandoned, t.poll(sec(70.010), sec(70.005)).event);
+}
+
+static void test_refresh_interval_defaults_and_cycles() {
+    TEST_ASSERT_EQUAL_UINT8(8, kDefaultRefreshInterval);
+    TEST_ASSERT_EQUAL_UINT8(8, refreshIntervalOrDefault(255));
+    TEST_ASSERT_EQUAL_UINT8(4, refreshIntervalOrDefault(4));
+    TEST_ASSERT_EQUAL_UINT8(8, nextRefreshInterval(4));
+    TEST_ASSERT_EQUAL_UINT8(12, nextRefreshInterval(8));
+    TEST_ASSERT_EQUAL_UINT8(16, nextRefreshInterval(12));
+    TEST_ASSERT_EQUAL_UINT8(4, nextRefreshInterval(16));
+}
+
+static void test_refresh_after_first_rock_then_every_eight() {
+    RefreshSchedule schedule;
+    schedule.reset(kDefaultRefreshInterval);
+    schedule.stoneFinished(sec(10), sec(15));
+    TEST_ASSERT_EQUAL_INT64(sec(25), schedule.deadline());
+    TEST_ASSERT_FALSE(schedule.poll(sec(24), false));
+    TEST_ASSERT_TRUE(schedule.poll(sec(25), false));
+    for (int i = 1; i < 8; ++i) {
+        schedule.stoneFinished(sec(30 + 20 * i), sec(15));
+        TEST_ASSERT_EQUAL_INT64(-1, schedule.deadline());
+    }
+    schedule.stoneFinished(sec(190), sec(15));
+    TEST_ASSERT_EQUAL_INT64(sec(205), schedule.deadline());
+    TEST_ASSERT_TRUE(schedule.poll(sec(205), false));
+}
+
+static void test_refresh_defers_while_timing_and_uses_saved_interval() {
+    RefreshSchedule schedule;
+    schedule.reset(4);
+    schedule.stoneFinished(sec(10), sec(15));
+    TEST_ASSERT_FALSE(schedule.poll(sec(25), true));
+    TEST_ASSERT_EQUAL_INT64(-1, schedule.deadline());
+    schedule.stoneFinished(sec(40), 0);  // B2H-only stone closes with no further delay
+    TEST_ASSERT_TRUE(schedule.poll(sec(40), false));
+    for (int i = 1; i < 4; ++i) {
+        schedule.stoneFinished(sec(40 + 20 * i), 0);
+        TEST_ASSERT_FALSE(schedule.poll(sec(40 + 20 * i), false));
+    }
+    schedule.stoneFinished(sec(120), 0);
+    TEST_ASSERT_TRUE(schedule.poll(sec(120), false));
+}
+
 // ---------------------------------------------------------------- shots
 static void test_shots_add_undo_percent() {
     ShotLog s;
@@ -217,6 +276,10 @@ int main() {
     RUN_TEST(test_abandoned_start_times_out);
     RUN_TEST(test_bh_without_hh_closes_after_timeout);
     RUN_TEST(test_late_click_after_missed_deadline_starts_new_stone);
+    RUN_TEST(test_timeout_waits_for_in_window_edge_to_debounce);
+    RUN_TEST(test_refresh_interval_defaults_and_cycles);
+    RUN_TEST(test_refresh_after_first_rock_then_every_eight);
+    RUN_TEST(test_refresh_defers_while_timing_and_uses_saved_interval);
     RUN_TEST(test_shots_add_undo_percent);
     RUN_TEST(test_undo_clears_the_slot_bit);
     RUN_TEST(test_full_and_empty_limits);

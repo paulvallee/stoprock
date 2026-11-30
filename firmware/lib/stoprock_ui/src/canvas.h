@@ -7,6 +7,11 @@
 
 namespace stoprock {
 
+// Clockwise rotation of the logical screen relative to the CoreInk's native display.
+enum class ScreenRotation : uint8_t { Deg0, Deg90, Deg180, Deg270 };
+constexpr uint8_t kScreenRotationCount = 4;
+constexpr uint8_t rotationIndex(ScreenRotation rotation) { return static_cast<uint8_t>(rotation); }
+
 struct Rect {
     int16_t x = 0, y = 0, w = 0, h = 0;
     bool empty() const { return w <= 0 || h <= 0; }
@@ -21,6 +26,8 @@ public:
     static constexpr int W = 200, H = 200, STRIDE = W / 8;
 
     void clear() { memset(buf_, 0, sizeof buf_); }
+    // Copy from a distinct logical framebuffer.
+    void rotateFrom(const Canvas& source, ScreenRotation rotation);
     bool get(int x, int y) const;
     void set(int x, int y, bool black = true);
 

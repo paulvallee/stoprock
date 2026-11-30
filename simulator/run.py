@@ -46,8 +46,11 @@ class Device:
         self.crash = None   # the "@CRASH" line printed just before it, kept in the export
         self.control_port = control_port
         self.uart1_port = uart1_port
+        self.rotation = 0
         self.battery = 100                # the page's slider
         self.control = None
+        self.control_file = None
+        self.control_lock = threading.Lock()
         self.uart1 = None
         self.uart1_lock = threading.Lock()
         cmd = [esp_emu, "--chip", "esp32s3", "--firmware", str(firmware),
@@ -90,9 +93,12 @@ class Device:
                 self.emit({"type": "flash", "ms": int(line.split()[1])})
             elif line.startswith("@TONE "):
                 _, hz, *volume = line.split()
-                self.emit({"type": "tone", "hz": int(hz), "volume": int(volume[0]) if volume else 100})
+                self.emit({"type": "tone", "hz": int(hz), "volume": float(volume[0]) if volume else 100})
             elif line.startswith("@LED "):
                 self.emit({"type": "led", "on": line.split()[1] == "1"})
+            elif line.startswith("screen rotation: "):
+                self.rotation = int(line.removeprefix("screen rotation: "))
+                self.emit({"type": "rotation", "value": self.rotation})
             else:
                 self._collect(line)
                 print(line)
@@ -142,21 +148,36 @@ class Device:
 
     # -- control channel
     def send(self, command):
-        for attempt in range(2):
-            try:
-                if self.control is None:
-                    self.control = socket.create_connection(("127.0.0.1", self.control_port), timeout=5)
-                    self.control_file = self.control.makefile("r")
-                self.control.sendall((command + "\n").encode())
-                return self.control_file.readline().strip()
-            except OSError:
-                self.control = None
-                if attempt:
-                    raise
-                time.sleep(0.3)
+        # Press/release HTTP requests can run in different threads. Keep each reply with its request.
+        with self.control_lock:
+            for attempt in range(2):
+                try:
+                    if self.control is None:
+                        self.control = socket.create_connection(("127.0.0.1", self.control_port), timeout=5)
+                        self.control_file = self.control.makefile("r")
+                    self.control.sendall((command + "\n").encode())
+                    reply = self.control_file.readline()
+                    if not reply:
+                        raise ConnectionError("emulator closed the control channel")
+                    return reply.strip()
+                except OSError:
+                    if self.control_file is not None:
+                        self.control_file.close()
+                        self.control_file = None
+                    if self.control is not None:
+                        self.control.close()
+                        self.control = None
+                    if attempt:
+                        raise
+                    time.sleep(0.3)
 
     def stop(self):
         self.proc.terminate()
+        try:
+            self.proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            self.proc.wait()
 
 
 PAGE = (HERE / "viewer.html").read_text()
@@ -185,6 +206,7 @@ def make_handler(device):
                 for text in device.history:
                     q.put({"type": "log", "text": text})
                 q.put({"type": "battery", "value": device.battery})
+                q.put({"type": "rotation", "value": device.rotation})
                 with device.lock:
                     q.put({"type": "fb", "full": False, "data": device.fb.hex()})
                 try:
@@ -286,13 +308,13 @@ def main():
     ensure_part()
 
     device = Device(esp_emu, firmware, args.control_port, args.uart1_port)
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(device))
-    url = f"http://localhost:{args.port}"
-    print(f"stoprock simulator: {url}  (Ctrl-C to stop)")
-    if not args.no_browser:
-        threading.Timer(1.0, webbrowser.open, [url]).start()
     try:
-        server.serve_forever()
+        with ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(device)) as server:
+            url = f"http://localhost:{args.port}"
+            print(f"stoprock simulator: {url}  (Ctrl-C to stop)")
+            if not args.no_browser:
+                threading.Timer(1.0, webbrowser.open, [url]).start()
+            server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:

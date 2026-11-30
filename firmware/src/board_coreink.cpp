@@ -25,8 +25,8 @@ constexpr int kLedPin = 10;      // green LED, active low (to confirm)
 constexpr gpio_num_t kPowerHoldPin = GPIO_NUM_12;
 constexpr int kBuzzerPin = 2;
 constexpr int kBuzzerChannel = 0;
-constexpr int kBuzzerPwmBits = 10;
-constexpr int kOriginalBuzzerDuty = 128;  // original beeps used 128 out of 1024 PWM counts
+constexpr int kBuzzerPwmBits = 13;  // finer duty steps for the quietest beeps
+constexpr int kOriginalBuzzerDuty = (1 << kBuzzerPwmBits) / 8;  // original drive was 1/8 duty
 
 uint8_t region[(stoprock::Canvas::W / 8) * stoprock::Canvas::H];
 
@@ -76,12 +76,12 @@ void show(const stoprock::Canvas& c, stoprock::Rect r, Refresh refresh) {
     M5.Display.waitDisplay();
 }
 
-void tone(uint16_t hz, uint8_t volume) {
-    if (hz == 0 || volume == 0 || !ledcChangeFrequency(kBuzzerChannel, hz, kBuzzerPwmBits)) {
+void tone(uint16_t hz, uint16_t drive) {
+    if (hz == 0 || drive == 0 || !ledcChangeFrequency(kBuzzerChannel, hz, kBuzzerPwmBits)) {
         ledcWrite(kBuzzerChannel, 0);
         return;
     }
-    ledcWrite(kBuzzerChannel, kOriginalBuzzerDuty * volume / 100);
+    ledcWrite(kBuzzerChannel, (kOriginalBuzzerDuty * drive + 500) / 1000);
 }
 
 void led(bool on) { digitalWrite(kLedPin, on ? LOW : HIGH); }
@@ -124,19 +124,34 @@ bool rtcSeconds(uint32_t* seconds) {
 bool command(char*, size_t) { return false; }  // commands come over USB only
 bool startsOff() { return false; }               // running means it was switched on
 
-bool lightSleep(int64_t wakeAtUs) {
+SleepResult lightSleep(int64_t wakeAtUs, SleepContext context) {
     Serial.flush();
     // GPIO wake uses the same trigger field as the awake interrupt. Keep CPU interrupts
     // disabled on all five buttons while any of them is configured for level-triggered wake.
     for (int p : kPins) gpio_intr_disable(static_cast<gpio_num_t>(p));
-    for (int p : kPins) gpio_wakeup_enable(static_cast<gpio_num_t>(p), GPIO_INTR_LOW_LEVEL);
-    esp_sleep_enable_gpio_wakeup();
-    if (wakeAtUs >= 0) {
-        const int64_t now = esp_timer_get_time();
-        esp_sleep_enable_timer_wakeup(wakeAtUs > now ? wakeAtUs - now : 1000);
+    // The menu uses the rocker and side button, and has not installed the timing interrupts yet.
+    bool ready = true;
+    for (int p : kPins) {
+        if (context == SleepContext::Menu && p == kPins[kTop]) continue;
+        if (gpio_wakeup_enable(static_cast<gpio_num_t>(p), GPIO_INTR_LOW_LEVEL) != ESP_OK) ready = false;
     }
-    gpio_hold_en(kPowerHoldPin);  // keep the power latch on through the sleep (or the board switches off)
-    esp_light_sleep_start();
+    if (ready) ready = esp_sleep_enable_gpio_wakeup() == ESP_OK;
+    if (ready && wakeAtUs >= 0) {
+        const int64_t now = esp_timer_get_time();
+        ready = esp_sleep_enable_timer_wakeup(wakeAtUs > now ? wakeAtUs - now : 1000) == ESP_OK;
+    }
+    const bool latchHeld = ready && gpio_hold_en(kPowerHoldPin) == ESP_OK;
+    SleepResult sleep{SleepWake::Failed};
+    if (latchHeld) {
+        const int64_t before = esp_timer_get_time();
+        const esp_err_t result = esp_light_sleep_start();
+        if (result == ESP_OK) {
+            sleep.sleptUs = esp_timer_get_time() - before;
+            sleep.wake = esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER ? SleepWake::Timer : SleepWake::Input;
+        } else if (result == ESP_ERR_SLEEP_REJECT) {
+            sleep.wake = SleepWake::Rejected;
+        }
+    }
     for (int p : kPins) {
         const auto pin = static_cast<gpio_num_t>(p);
         gpio_wakeup_disable(pin);
@@ -150,14 +165,16 @@ bool lightSleep(int64_t wakeAtUs) {
     REG_WRITE(GPIO_STATUS_W1TC_REG, timingMask);
     REG_WRITE(GPIO_STATUS1_W1TC_REG, rockerMask);
     // The app samples the level separately for the press that woke it.
-    for (Button b : {kTop, kSide}) {
-        const auto pin = static_cast<gpio_num_t>(kPins[b]);
-        gpio_set_intr_type(pin, GPIO_INTR_NEGEDGE);
-        gpio_intr_enable(pin);
+    if (context == SleepContext::Game) {
+        for (Button b : {kTop, kSide}) {
+            const auto pin = static_cast<gpio_num_t>(kPins[b]);
+            gpio_set_intr_type(pin, GPIO_INTR_NEGEDGE);
+            gpio_intr_enable(pin);
+        }
     }
-    gpio_hold_dis(kPowerHoldPin);
+    if (latchHeld) gpio_hold_dis(kPowerHoldPin);
     esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
-    return true;
+    return sleep;
 }
 
 // Not M5.Power.powerOff(): on the CoreInk that ends in a deep sleep nothing wakes (M5Unified arms the

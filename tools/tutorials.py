@@ -25,9 +25,9 @@ def page_count(mode):
     return len(cards.DECKS[MODES[mode]])
 
 
-def page_image(mode, page):
+def page_image(mode, page, rotation=0):
     """Card page of the deck for GameMode mode, as the device shows it."""
-    return cards.build(MODES[mode], page)
+    return cards.build(MODES[mode], page, rotation)
 
 
 def main():
@@ -39,15 +39,25 @@ def main():
         "",
     ]
     emit_bitmap("kTutorialsHeading", heading(), lines)
+    emitted = {}
     for mode, name in enumerate(MODES):
-        for page in range(page_count(mode)):
-            emit_bitmap(f"kTutorial{name}{page + 1:02d}", page_image(mode, page), lines)
-        refs = ", ".join(f"&kTutorial{name}{page + 1:02d}" for page in range(page_count(mode)))
-        lines.append(f"static const Bitmap* const kDeck{name}[] = {{{refs}}};")
+        for rotation in screen.ROTATIONS:
+            refs = []
+            for page in range(page_count(mode)):
+                img = page_image(mode, page, rotation)
+                pixels = img.tobytes()
+                if pixels not in emitted:
+                    asset = f"kTutorial{name}{page + 1:02d}R{rotation}"
+                    emit_bitmap(asset, img, lines)
+                    emitted[pixels] = asset
+                refs.append("&" + emitted[pixels])
+            lines.append(f"static const Bitmap* const kDeck{name}R{rotation}[] = {{"
+                         + ", ".join(refs) + "};")
         lines.append("")
     lines.append("const TutorialDeck kTutorialDecks[] = {")
-    for name in MODES:
-        lines.append(f"    {{kDeck{name}, sizeof kDeck{name} / sizeof kDeck{name}[0]}},")
+    for mode, name in enumerate(MODES):
+        decks = ", ".join(f"kDeck{name}R{angle}" for angle in screen.ROTATIONS)
+        lines.append(f"    {{{{{decks}}}, {page_count(mode)}}},")
     lines.extend(("};", "", "}  // namespace stoprock", ""))
     OUT.write_text("\n".join(lines))
     print("wrote", OUT.relative_to(OUT.parents[3]), f"({OUT.stat().st_size // 1024} KB source)")

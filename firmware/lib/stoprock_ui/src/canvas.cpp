@@ -4,6 +4,31 @@
 
 namespace stoprock {
 
+void Canvas::rotateFrom(const Canvas& source, ScreenRotation rotation) {
+    if (rotation == ScreenRotation::Deg0) {
+        *this = source;
+        return;
+    }
+    static_assert(W == H, "Quarter turns require a square framebuffer");
+    clear();
+    for (int y = 0; y < H; ++y) {
+        for (int byte = 0; byte < STRIDE; ++byte) {
+            const uint8_t bits = source.buf_[y * STRIDE + byte];
+            if (!bits) continue;
+            for (int bit = 0; bit < 8; ++bit) {
+                if (!(bits & (0x80 >> bit))) continue;
+                const int x = byte * 8 + bit;
+                switch (rotation) {
+                    case ScreenRotation::Deg90: set(W - 1 - y, x); break;
+                    case ScreenRotation::Deg180: set(W - 1 - x, H - 1 - y); break;
+                    case ScreenRotation::Deg270: set(y, H - 1 - x); break;
+                    case ScreenRotation::Deg0: break;
+                }
+            }
+        }
+    }
+}
+
 bool Canvas::get(int x, int y) const {
     if (x < 0 || y < 0 || x >= W || y >= H) return false;
     return buf_[y * STRIDE + x / 8] & (0x80 >> (x % 8));

@@ -1,5 +1,5 @@
 // The sound settings (the Sounds page in the mode menu): everything muted, or a level for each kind of
-// sound, 0 (off) to 4. Level 3 is each sound as designed; the others scale its own volume.
+// sound, 0 (off) to 4. Each level scales the note's original drive.
 #pragma once
 #include <stdint.h>
 
@@ -8,7 +8,7 @@ namespace stoprock {
 enum class SoundKind : uint8_t { Click, Made, Missed, Undo, Error };
 constexpr int kSoundKinds = 5;
 constexpr uint8_t kSoundLevels = 4;        // the meter's bars; 0 is off
-constexpr uint8_t kDefaultSoundLevel = 3;  // as designed
+constexpr uint8_t kDefaultSoundLevel = 3;
 
 struct SoundSettings {
     bool muted = false;
@@ -29,14 +29,14 @@ struct SoundSettings {
     }
 };
 
-// The buzzer drive for a note of a sound (a percentage of the original buzzer's, as board::tone takes),
-// at its kind's level: 0 when that sound is off, or when muted (unless previewing a level on the page).
-inline uint8_t soundVolume(const SoundSettings& s, SoundKind k, uint8_t noteVolume, bool preview = false) {
-    static constexpr uint8_t kScale[kSoundLevels + 1] = {0, 15, 40, 100, 150};  // percent of the note's
+// Buzzer drive in thousandths of the original drive. Off and mute give zero, with mute bypassed
+// during a preview. The finer units let quiet notes use less than 1% of the original drive.
+inline uint16_t soundVolume(const SoundSettings& s, SoundKind k, uint8_t notePercent, bool preview = false) {
+    static constexpr uint8_t kScale[kSoundLevels + 1] = {0, 1, 5, 20, 50};  // percent of the note's drive
     const uint8_t level = s.of(k);
-    if ((s.muted && !preview) || level == 0 || level > kSoundLevels || noteVolume == 0) return 0;
-    const unsigned v = (noteVolume * kScale[level] + 50) / 100;
-    return v < 1 ? 1 : v > 255 ? 255 : static_cast<uint8_t>(v);
+    if ((s.muted && !preview) || level == 0 || level > kSoundLevels || notePercent == 0) return 0;
+    const uint16_t drive = (notePercent * kScale[level] + 5) / 10;
+    return drive == 0 ? 1 : drive;
 }
 
 }  // namespace stoprock

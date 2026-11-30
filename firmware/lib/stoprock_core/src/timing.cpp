@@ -7,9 +7,10 @@ int64_t TimingEngine::deadline() const {
     return anchor_ + cfg_.hhMaxUs;
 }
 
-Outcome TimingEngine::poll(int64_t now) {
+Outcome TimingEngine::poll(int64_t now, int64_t pendingClick) {
     Outcome o;
-    if (state_ == TimingState::Idle || now <= anchor_ + cfg_.hhMaxUs) return o;
+    if (!active() || now <= deadline()) return o;
+    if (pendingClick >= 0 && pendingClick <= deadline()) return o;
     o.event = (state_ == TimingState::Started) ? TimingEvent::Abandoned : TimingEvent::BhClosed;
     state_ = TimingState::Idle;
     return o;

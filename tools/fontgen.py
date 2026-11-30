@@ -109,22 +109,32 @@ def main():
     emit_font("kFontDseg37", f["big"], "0123456789", out)  # the newest stone, at the top
     emit_font("kFontDseg33", f["big_long"], "0123456789", out)  # ... an H2H of 20.00s
     emit_font("kFontDseg24", f["top_small"], "0123456789", out)  # coach page 2's newest stone
+    emit_font("kFontDseg20", f["coach_pct"], "0123456789", out)
     emit_font("kFontDseg16", f["pct"], "0123456789", out)
     ascii_chars = "".join(chr(c) for c in range(32, 127))
     emit_font("kFontSpleen6x12", f["label"], ascii_chars + "°", out)
-    # The startup menu uses printable ASCII so new entries can be added without changing the font subset.
-    emit_font("kFontMenuTitle", f["menu_title"], ascii_chars, out)
-    emit_font("kFontMenuDetail", f["menu_detail"], ascii_chars, out)
+    emit_font("kFontMenuTitle", f["menu_title"], ascii_chars + "°", out)
+    emit_font("kFontMenuDetail", f["menu_detail"], ascii_chars + "°", out)
     hint = "".join(screen.UNDO_TIP + screen.OFF_TIP + screen.PAGE_TIP + screen.MOVE_HINT)
     hint += "".join(screen.POSITION_NAMES) + "THEM"  # competition's column headers
     emit_font("kFontSpleen12x24", f["hint"], "".join(sorted(set(hint))), out)
-    emit_font("kFontSpleen16x32", f["them"], "THEM", out)
     with Image.open(screen.OFF_PAGE_PATH) as off_page:
         if off_page.mode != "1" or off_page.size != (screen.W, screen.H):
             raise ValueError("The off page must be a 200 x 200, 1-bit image")
-        emit_bitmap("kOffPage", off_page, out)
-    emit_bitmap("kBasicIntro", screen.basic_intro(), out)
-    emit_bitmap("kPositionCard", screen.position_card(), out)
+    guides = (("kOffPage", "kOffPages", lambda angle: screen.off_page(rotation=angle)),
+              ("kBasicIntro", "kBasicIntros", screen.basic_intro),
+              ("kPositionCard", "kPositionCards", screen.position_card))
+    for prefix, table, make in guides:
+        names = []
+        for angle in screen.ROTATIONS:
+            name = f"{prefix}{angle}"
+            emit_bitmap(name, make(angle), out)
+            names.append(f"&{name}")
+        out.append(f"const Bitmap* const {table}[] = {{" + ", ".join(names) + "};")
+        out.append("")
+    emit_bitmap("kPreferencesHeading", screen.menu_heading("Preferences"), out)
+    emit_bitmap("kScreenHeading", screen.menu_heading("Screen"), out)
+    emit_bitmap("kRefreshesHeading", screen.menu_heading("Refreshes"), out)
     emit_bitmap("kSoundsHeading", screen.menu_heading("Sounds"), out)
     emit_bitmap("kSoundSwitchOn", screen.sound_switch(True), out)
     emit_bitmap("kSoundSwitchOff", screen.sound_switch(False), out)

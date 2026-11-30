@@ -46,11 +46,12 @@ public:
     // A timing click at time t (microseconds, monotonic).
     Outcome click(int64_t t);
 
-    // Check timeouts at time now. Returns Abandoned / BhClosed when they fire.
-    Outcome poll(int64_t now);
+    // Check timeouts. A pending edge inside the window gets its debounce decision first.
+    Outcome poll(int64_t now, int64_t pendingClick = -1);
 
     TimingState state() const { return state_; }
     bool active() const { return state_ != TimingState::Idle; }
+    bool anchoredAt(int64_t t) const { return active() && anchor_ == t; }
 
     // Time at which poll() will next produce an event, or -1 if none pending.
     int64_t deadline() const;

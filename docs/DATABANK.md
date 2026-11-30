@@ -26,9 +26,10 @@ Rules:
 - **Every switch-on starts a new game.** Light sleep between stones doesn't restart the chip, so a game is
   never split while you're playing.
 - A game is written only once it has a shot or a time in it.
-- It is rewritten on every change, so a game is complete up to the last press even if the battery dies.
-- Up to **500 games**. When a 501st is stored, the oldest is dropped, synced or not. If the flash fills up
-  first (a full game is up to about 1.2 KB), the oldest games are dropped to make room for the one being played.
+- The record is rewritten on each recorded change. If power cuts, a later export includes the last successful write.
+- A game record holds **128 stones**. Timing and undo still work on screen after that point. Finishing, moving or undoing an extra stone leaves the saved times intact.
+- The databank keeps up to **500 games**. Reaching that cap or running out of flash space drops the oldest games first, regardless of sync status. A full game uses up to about 1.2 KB.
+- Other flash errors are logged over serial. The firmware preserves the partition if it cannot open it. A new game can retry its first write on a later change or at shutdown, and boot recovers a saved record whose index update was interrupted.
 
 ## Storage
 
@@ -53,7 +54,7 @@ Keys in the namespace `bank`:
 | 16–17 | Number of timed stones *n* (0–128) |
 | 18 | Battery % at switch-on (0xFF = unknown) |
 | 19 | Battery % at switch-off (0xFF = unknown) |
-| 20 | Mode: 0 league, 1 competition, 2 coach |
+| 20 | Mode: 0 league, 1 competition, 2 coach, 3 basic |
 | 21–23 | Reserved (0) |
 | 24–31 | Shot bits (u64): bit *i* set = rock *i* made |
 | 32 … 32 + 8*n* − 1 | Per stone: back-to-hog, hog-to-hog (u16 hundredths; 0xFFFF = not timed), player (u8: 0 lead, 1 second, 2 third, 3 skip, 4 the other team; 0xFF = none), guess (u8, the same codes: who the throw order guessed when the stone started), start (u16 seconds since switch-on; 0xFFFF = unknown) |
@@ -102,7 +103,7 @@ and replies. One command per line.
 | `games new` | Games after the last acknowledged one |
 | `game <id>` | Games from that id on |
 | `ack <id>` | Marks every game up to `id` as collected: `@ACK <id>` |
-| `erase-all yes` | Deletes every stored game (ids keep counting): `@ERASED` |
+| `erase-all yes` | Clears stored games and retains the game in progress under a new id. Replies `@ERASED` on success, or reports an incomplete erase. |
 | `crash` | What crashes left behind (below), and how much stack the two tasks have spare |
 | `crash clear` | Forgets them |
 | `t <unix seconds>` | Sets the clock (until the app does it) |
