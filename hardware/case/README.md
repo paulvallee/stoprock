@@ -14,7 +14,7 @@ groove in the tub's rim. Concept sketch: [`docs/mockups/case-concept.png`](../..
 | `dial-mockup.png` | The rocker window and the dial fill (made by `render/dial.py`) |
 | `usb-mockup.png` | The USB-C opening against the CoreInk's ports (made by `render/usb.py`) |
 | `button-overlay.png` | Each button pad's outline over the CoreInk's key (made by `render/overlay.py`) |
-| `holes.png` | The cord hole (front and back) and the strap tunnel's exit beside the rocker window |
+| `holes.png` | The cord holes (front and back) and the strap tunnel's exit beside the rocker window |
 | `band-section.png` | Section through the tunnel: the band's bonded overlap inside it |
 | `QUOTE.md` | What to send a print shop with the STLs |
 | `stoprock-case-quote.zip` | STLs + preview + QUOTE.md, ready to attach |
@@ -82,13 +82,14 @@ hangs the case upright and centred. On a broom, a silicone band (about 20 x 1 mm
 tunnel and round the handle, and its ends are overlapped and bonded with a silicone adhesive, the
 overlap lying doubled inside the tunnel; the case and band slide on and off over the top of the
 handle. The back is flat (it's what the tub prints standing on), with the stoprock wordmark
-debossed 0.6 mm (leaving 0.8 mm over the strap tunnel) along its diagonal, 58 mm long, reading from top left down to bottom right as seen
+debossed 0.6 mm (leaving 0.8 mm over the strap tunnel) along its diagonal, 55 mm long, reading from top left down to bottom right as seen
 from behind, the diagonal away from the reset pinhole (`back-view.png`). The reset pinhole goes through the back's outer skin into the tunnel only: slide the band or cord
 aside to use it. The floor above the tunnel stays whole (a hole there couldn't be printed), and the
 TPU flexes enough to press the reset through it. The mount replaced a corner lanyard loop.
 
-**Cord hole.** For simply dangling it, a Ø 4.85 hole goes front to back through the lid and the back at
-the top left corner (seen from the front), in line with the CoreInk's own corner hole: a cord goes
-through case and device and girth-hitches round the corner (`holes.png`). Only that corner: the
-top right one would cut the end of the wordmark, and the bottom ones would hang it upside down. The
-tunnel sits centred on the rocker window (y 38.4, 4.2 mm lower than it first was), well clear of the hole.
+**Cord holes.** For simply dangling it, a Ø 4.85 hole goes front to back through the lid and the
+back at each top corner, in line with the CoreInk's own corner holes: a cord goes through case and
+device and girth-hitches round one corner, or through both to hang it level (`holes.png`). The
+bottom corners have none (they would hang it upside down). To clear the top right hole by 1 mm the
+wordmark is 55 mm long (was 58), its lower end where it was. The tunnel sits centred on the rocker
+window (y 38.4), well clear of the holes.
