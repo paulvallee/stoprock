@@ -14,7 +14,7 @@ groove in the tub's rim. Concept sketch: [`docs/mockups/case-concept.png`](../..
 | `dial-mockup.png` | The rocker window and the dial fill (made by `render/dial.py`) |
 | `usb-mockup.png` | The USB-C opening against the CoreInk's ports (made by `render/usb.py`) |
 | `button-overlay.png` | Each button pad's outline over the CoreInk's key (made by `render/overlay.py`) |
-| `cord-hole.png` | The cord hole at the top left corner, from the front and from behind |
+| `holes.png` | The cord hole (front and back) and the strap tunnel's exit beside the rocker window |
 | `band-section.png` | Section through the tunnel: the band's bonded overlap inside it |
 | `QUOTE.md` | What to send a print shop with the STLs |
 | `stoprock-case-quote.zip` | STLs + preview + QUOTE.md, ready to attach |
@@ -89,6 +89,6 @@ TPU flexes enough to press the reset through it. The mount replaced a corner lan
 
 **Cord hole.** For simply dangling it, a Ø 4.85 hole goes front to back through the lid and the back at
 the top left corner (seen from the front), in line with the CoreInk's own corner hole: a cord goes
-through case and device and girth-hitches round the corner (`cord-hole.png`). Only that corner: the
+through case and device and girth-hitches round the corner (`holes.png`). Only that corner: the
 top right one would cut the end of the wordmark, and the bottom ones would hang it upside down. The
 tunnel sits centred on the rocker window (y 38.4, 4.2 mm lower than it first was), well clear of the hole.

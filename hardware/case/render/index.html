@@ -72,6 +72,7 @@ if (view.startsWith('full-')) {   // the whole case with the CoreInk, assembled,
   const wheel = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.5, 2.4, 64), mat(0x2b2d31, { roughness: 0.6 }));
   wheel.rotation.x = Math.PI / 2; wheel.position.set(42.4 - 7.5, 38.4, 12.45 + E / 2); group.add(wheel);
 }
+if (view.startsWith('full-holes')) renderer.setClearColor(0x34373c);   // dark behind, so through-holes read as holes
 if (view === 'bezel') group.children[0].visible = false;
 if (view === 'tub' || view === 'buttons-in' || view === 'dial-front' || view === 'top-face') group.children[1].visible = false;
 group.position.set(-22.5, -30.5, -10.5);
@@ -89,6 +90,9 @@ const views = {
   'full-top': [[0, 0, 260], [0, 0, 0]],
   'full-back': [[0, 0, -260], [0, 0, 0]],
   'full-back-tilt': [[-70, -60, -200], [0, 0, -4]],
+  'full-holes-back': [[135, 75, -150], [0, 2, -4]],
+  'full-holes-front': [[-95, 85, 160], [0, 2, 2]],
+  'full-holes-side': [[190, 10, -75], [0, 4, -2]],
   'full-top-x': [[45, -110, 215], [0, 0, 4]],
   'full-side': [[260, 0, 1.5], [0, 0, 1.5]],
   'full-side-x': [[245, -60, 55], [0, 0, 4]],
