@@ -59,6 +59,9 @@ if (view.startsWith('side-face') || view === 'tab-exploded' || view === 'tab-clo
   const wheel = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.5, 2.4, 64), mat(0x2b2d31, { roughness: 0.6 }));
   wheel.rotation.x = Math.PI / 2; wheel.position.set(42.4 - 7.5, 38.4, 12.45); group.add(wheel);
 }
+if (view.startsWith('full-back')) {   // a low light across the back, to show the debossed wordmark
+  const rake = new THREE.DirectionalLight(0xffffff, 2.4); rake.position.set(-160, 60, -40); scene.add(rake);
+}
 if (view.startsWith('full-')) {   // the whole case with the CoreInk, assembled, or (-x) exploded a little
   const E = view.endsWith('-x') ? 7 : 0;
   group.children[1].position.z = E;                                   // the bezel
@@ -84,6 +87,8 @@ const views = {
   rocker: [[115, 30, 25], [22, 9, 0]],
   'side-face': [[230, 4, 1.0], [22.5, 4, 1.0]],
   'full-top': [[0, 0, 260], [0, 0, 0]],
+  'full-back': [[0, 0, -260], [0, 0, 0]],
+  'full-back-tilt': [[-70, -60, -200], [0, 0, -4]],
   'full-top-x': [[45, -110, 215], [0, 0, 4]],
   'full-side': [[260, 0, 1.5], [0, 0, 1.5]],
   'full-side-x': [[245, -60, 55], [0, 0, 4]],

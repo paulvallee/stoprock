@@ -19,6 +19,7 @@ python3 sideview.py                # -> ../rocker-side-view.png (after node shoo
 python3 topview.py                 # -> ../rocker-top-view.png (after node shoot.js top-face)
 python3 fullviews.py               # -> ../assembled-views.png (after node shoot.js full-top full-top-x full-side full-side-x)
 python3 speaker.py                 # -> ../speaker-mockup.png (after node shoot.js speaker-top speaker-tilt)
+python3 backview.py                # -> ../back-view.png (after node shoot.js full-back-tilt)
 ```
 
 `hardware/case/preview.png` is those five views side by side, with captions.

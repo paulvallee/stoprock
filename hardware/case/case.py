@@ -146,7 +146,9 @@ TUNNEL = dict(cy=DEV_TOP - 16.0, w=21.0, z0=-0.6, z1=1.4)   # across X; 21 x 2 m
 RAILS = None   # was dict(dx=10.5, w=3.0, h=1.2, y0=8.0, y1=CH - 8.0): rails down the back
 
 # The stoprock wordmark debossed in the back, below the tunnel, mirrored so it reads from behind
-LOGO_BACK = dict(w=34.0, cy=17.0, depth=0.5)
+# (along the back's diagonal, reading up from bottom left to top right as seen from behind; as long
+# as fits 3 mm in from the edge, nudged off the diagonal to stay clear of the reset pinhole)
+LOGO_BACK = dict(w=60.0, angle=float(np.degrees(np.arctan2(CH, CW))), offset=0.5, depth=0.5)
 
 
 # ------------------------------------------------------------------ shape helpers
@@ -424,7 +426,9 @@ def tub():
 
     # the wordmark, debossed
     lg = LOGO_BACK
-    body -= logo_solid(lg["w"]).translate((CW / 2, lg["cy"], -MOUNT_BACK - 0.01 - 1)).translate((0, 0, 1))
+    t = np.radians(lg["angle"])
+    cx, cy = CW / 2 + lg["offset"] * np.sin(t), CH / 2 + lg["offset"] * np.cos(t)
+    body -= logo_solid(lg["w"]).rotate((0, 0, -lg["angle"])).translate((cx, cy, -MOUNT_BACK - 0.01))
     return body
 
 
