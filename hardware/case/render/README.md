@@ -6,6 +6,7 @@ Playwright's Chromium. From this folder:
 ```sh
 npm install three@0.170.0 playwright
 python3 ../case.py                 # also writes model-*.stl here, in model coordinates
+python3 from_print.py              # or instead: model-tub.stl and model-bezel.stl from the printable STLs as they are
 python3 -m http.server 8377 &      # the page loads its modules and the STLs over http
 node shoot.js                      # -> view-*.png (front, bezel, right, exploded, tub, mount, cord, cord-close, broom, broom-side)
 python3 section.py                 # -> ../band-section.png
