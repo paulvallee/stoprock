@@ -146,9 +146,9 @@ TUNNEL = dict(cy=DEV_TOP - 16.0, w=21.0, z0=-0.6, z1=1.4)   # across X; 21 x 2 m
 RAILS = None   # was dict(dx=10.5, w=3.0, h=1.2, y0=8.0, y1=CH - 8.0): rails down the back
 
 # The stoprock wordmark debossed in the back, below the tunnel, mirrored so it reads from behind
-# (along the back's diagonal, reading up from bottom left to top right as seen from behind; as long
-# as fits 3 mm in from the edge, nudged off the diagonal to stay clear of the reset pinhole)
-LOGO_BACK = dict(w=60.0, angle=float(np.degrees(np.arctan2(CH, CW))), offset=0.5, depth=0.5)
+# (along the back's diagonal from top left to bottom right as seen from behind, the one away from the
+# reset pinhole; as long as fits 3 mm in from the edge)
+LOGO_BACK = dict(w=58.0, angle=-float(np.degrees(np.arctan2(CH, CW))), offset=0.0, depth=0.5)
 
 
 # ------------------------------------------------------------------ shape helpers

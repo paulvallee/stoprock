@@ -78,7 +78,7 @@ hangs the case upright and centred. On a broom, a silicone band (about 20 x 1 mm
 tunnel and round the handle, and its ends are overlapped and bonded with a silicone adhesive, the
 overlap lying doubled inside the tunnel; the case and band slide on and off over the top of the
 handle. The back is flat (it's what the tub prints standing on), with the stoprock wordmark
-debossed 0.5 mm along its diagonal, 60 mm long, reading up from bottom left to top right as seen
-from behind (`back-view.png`). The reset pinhole goes through the back's outer skin into the tunnel only: slide the band or cord
+debossed 0.5 mm along its diagonal, 58 mm long, reading from top left down to bottom right as seen
+from behind, the diagonal away from the reset pinhole (`back-view.png`). The reset pinhole goes through the back's outer skin into the tunnel only: slide the band or cord
 aside to use it. The floor above the tunnel stays whole (a hole there couldn't be printed), and the
 TPU flexes enough to press the reset through it. The mount replaced a corner lanyard loop.
