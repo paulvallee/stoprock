@@ -7,7 +7,7 @@ groove in the tub's rim. Concept sketch: [`docs/mockups/case-concept.png`](../..
 | File | |
 |---|---|
 | `case.py` | The model, in code: change a number, run it, get new STLs |
-| `stoprock-case-tub.stl`, `stoprock-case-bezel.stl`, `stoprock-case-dial-wedge.stl` | Printable parts, oriented for printing (the wedge is glued under the bezel) |
+| `stoprock-case-tub.stl`, `stoprock-case-bezel.stl` | Printable parts, oriented for printing |
 | `preview.png` | Renders of both parts (made with `render/`) |
 | `mount-concept.png` | The same case on a cord lanyard and on a broom (silicone band) |
 | `buttons-mockup.png` | The buttons: views, cutaways and sections (made by `render/mockup.py`) |
@@ -58,10 +58,7 @@ below the wheel its shell steps in and then slopes down and out at 45 degrees, a
 carries that slope straight on to the outside; above the wheel the same section is mirrored, straight
 out to the case's outside. At the ends the CoreInk's shell flares out along the dial (1.56 mm along
 it per mm outwards), and the opening carries that on too: every side of it continues the CoreInk's
-own angle, vertically and horizontally. Above the wheel the bezel's slope carries on down into the
-CoreInk's channel to the mirrored step (0.2 mm off the CoreInk's channel wall) as a small separate
-part, the dial wedge: it would hang below the bezel's back, so it prints lying on its flat face and
-is glued to the bezel's underside. The window's top corners are rounded only within the bezel,
+own angle, vertically and horizontally. The window's top corners are rounded only within the bezel,
 so the whole curve is the bezel's and the tub's part of each end runs straight up to it. Because the wheel sits nearer the front, the mirrored top reaches almost to
 the front edge, where the tub's rim would be a thin flap; so along the dial the bezel takes over: the
 tub's rim is cut away and the bezel reaches out to the case's outer face, its underside the mirrored

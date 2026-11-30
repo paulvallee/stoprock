@@ -312,22 +312,6 @@ def rocker_opening_pieces():
             Manifold.batch_hull([slice_at(x_joint), slice_at(CW + 0.5)])]
 
 
-def dial_wedge():
-    """The bezel's 45-degree slope over the rocker opening carried on down into the CoreInk's channel
-    above the wheel, to the mirrored step (the CoreInk's own channel wall, FIT off it). It would hang
-    below the bezel's back, so it is a small part of its own, printed lying on the face that is glued
-    to the bezel's underside: a triangular bar, its ends flaring with the opening's."""
-    zc = dev(z=mid(_ch["wheel_slot_z"]))
-    x_in = dev(x=_ch["x"][0]) + FIT                    # off the CoreInk's channel wall
-    x_out = DEV_Z1 + ROCKER_BEVEL - 2 * zc             # where the mirrored slope meets the bezel's back
-    pts = []
-    for x, zs in ((x_in, (x_in - (ROCKER_BEVEL - 2 * zc), DEV_Z1)), (x_out, (DEV_Z1,))):
-        y0, y1 = rocker_outline(x)[:2]
-        for y in (y0 + FIT, y1 - FIT):
-            pts += [(x, y, z) for z in zs]
-    return Manifold.hull_points(pts)
-
-
 def rocker_opening():
     """The opening round the dial wheel, through the tub and the bezel."""
     a, b = rocker_opening_pieces()
@@ -547,16 +531,13 @@ def to_trimesh(m):
 
 def main():
     t, b = tub(), bezel()
-    parts = {"tub": t, "bezel": b, "dial-wedge": dial_wedge()}
+    parts = {"tub": t, "bezel": b}
     stats = {}
     for name, m in parts.items():
         tm = to_trimesh(m)
         assert tm.is_watertight, name
         printable = tm.copy()
-        # the tub and the bezel print as modelled (the tub on its back, the bezel on its flat back,
-        # faceted front up); the dial wedge turned over, on the face glued to the bezel
-        if name == "dial-wedge":
-            printable.apply_transform(trimesh.transformations.rotation_matrix(np.pi, (1, 0, 0)))
+        # both print as modelled: the tub on its back, the bezel on its flat back (faceted front up)
         tm.export(HERE / "render" / f"model-{name}.stl")     # in model coordinates, for the renders
         printable.apply_translation(-printable.bounds[0])
         out = HERE / f"stoprock-case-{name}.stl"

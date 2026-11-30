@@ -14,7 +14,7 @@ BG, TUB, BEZ, DEV = (244, 244, 242), (70, 75, 84), (120, 126, 136), (200, 207, 2
 bold = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 24)
 reg = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 18)
 small = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 15)
-tub, bez = case.tub(), case.bezel() + case.dial_wedge()
+tub, bez = case.tub(), case.bezel()
 dev = trimesh.load(HERE / "model-coreink.stl")
 S = 40
 
@@ -49,7 +49,6 @@ def section(y):
     zs0, zs1 = case.dev(z=sz[0]), case.dev(z=sz[1])
     labels = [(case.CW - 0.3, case.CT - 0.25, "the bezel, out to the case's outside along the dial"),
               (44.0, 44.0 - 24.6 + 0.4, "its underside: the 45-degree slope, mirrored"),
-              (41.2, 17.6, "the dial wedge, glued under the bezel: the slope carried down"),
               (40.8, (zs0 + zs1) / 2, "the dial wheel's slot (the wheel isn't in M5Stack's model)"),
               (44.0, case.ROCKER_BEVEL - 44.0 - 0.4, "the tub: the CoreInk's 45-degree slope, carried on"),
               (38.0, 17.0, "CoreInk: its channel wall above the wheel"),
