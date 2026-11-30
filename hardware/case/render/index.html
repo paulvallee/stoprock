@@ -31,6 +31,7 @@ const params = new URLSearchParams(location.search);
 const cut = view.startsWith('cut-');   // a cutaway through a button (render/mockup.py writes the parts)
 await add(cut ? `model-${view}-tub.stl` : (params.get('tub') || 'model-tub.stl'), mat(0xf0efe9, { roughness: 0.85 }));   // white TPU
 await add(cut ? `model-${view}-bezel.stl` : 'model-bezel.stl', mat(0xf0efe9, { roughness: 0.85, flatShading: true }), [0, 0, exploded ? 16 : 0]);
+const wedge = cut ? null : await add('model-dial-wedge.stl', mat(0xf0efe9, { roughness: 0.85 }), [0, 0, exploded ? 16 : 0]);   // glued under the bezel
 if (cut) {
   await add(`model-${view}-coreink.stl`, mat(0xb9c3cf, { roughness: 0.5, side: THREE.DoubleSide, emissive: 0x5a6470 }));
   await add(`model-${view}-face.stl`, mat(0xc9b79c, { roughness: 0.9, side: THREE.DoubleSide }));   // the cut faces
@@ -61,7 +62,7 @@ if (view.startsWith('side-face') || view === 'tab-exploded' || view === 'tab-clo
 }
 if (view.startsWith('full-')) {   // the whole case with the CoreInk, assembled, or (-x) exploded a little
   const E = view.endsWith('-x') ? 7 : 0;
-  group.children[1].position.z = E;                                   // the bezel
+  group.children[1].position.z = E; wedge.position.z = E;            // the bezel and the wedge glued under it
   const dev = await add('model-coreink.stl', mat(0xd6dbe2, { roughness: 0.5 }), [0, 0, E / 2]);
   const tex = await new THREE.TextureLoader().loadAsync('screen.png'); tex.colorSpace = THREE.SRGBColorSpace;
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(27.6, 27.6), new THREE.MeshBasicMaterial({ map: tex }));
@@ -70,6 +71,7 @@ if (view.startsWith('full-')) {   // the whole case with the CoreInk, assembled,
   wheel.rotation.x = Math.PI / 2; wheel.position.set(42.4 - 7.5, 38.4, 12.45 + E / 2); group.add(wheel);
 }
 if (view === 'bezel') group.children[0].visible = false;
+if (wedge && (view === 'tub' || view === 'buttons-in' || view === 'dial-front' || view === 'top-face')) wedge.visible = false;
 if (view === 'tub' || view === 'buttons-in' || view === 'dial-front' || view === 'top-face') group.children[1].visible = false;
 group.position.set(-22.5, -30.5, -10.5);
 const views = {
