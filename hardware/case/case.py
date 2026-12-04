@@ -54,7 +54,13 @@ def mid(r):
 RABBET = 1.2         # the tub's rim is cut back this much inside, for the bezel to sit in
 GROOVE = 0.4         # snap groove in the rim (the bezel's bead clicks into it)
 GROOVE_Z = (DEV_Z1 + 0.9, DEV_Z1 + 1.7)
-BEAD = GROOVE        # the bezel's bead fills the groove (the bezel is glued in: no gaps)
+# The bezel is glued in (bezel v2): GLUE_GAP all round its sides in the rabbet, up to GLUE_TOP, then a
+# short taper out to its full size at the rim's top (CT). Its bead is a trapezoid, 45-degree flanks,
+# its crest GLUE_GAP short of the groove's depth: BEAD_Z gives the base's and the crest's heights.
+GLUE_GAP = 0.12
+GLUE_TOP = DEV_Z1 + 2.1
+BEAD = GROOVE - GLUE_GAP
+BEAD_Z = dict(base=(DEV_Z1 + 0.6, DEV_Z1 + 2.0), crest=(DEV_Z1 + 1.0, DEV_Z1 + 1.6))
 
 # Buttons: over each of the CoreInk's keys a pad, PAD_INSET inside the outline of the key's flush,
 # pressable part all round, standing PAD_PROUD out of the case and reaching PAD_INTO into it (across
@@ -557,10 +563,15 @@ def facets(w, h):
 def bezel():
     w, h = CAV_W + 2 * RABBET, CAV_H + 2 * RABBET      # fills the rim's rabbet (it is glued in: no gaps)
     r = DEV_R + FIT + RABBET
-    plate = prism_z(CW / 2, CH / 2, w, h, r, DEV_Z1, CT)
-    bead_w, bead_h = w + 2 * BEAD, h + 2 * BEAD
-    plate += prism_z(CW / 2, CH / 2, bead_w, bead_h, r + BEAD, *GROOVE_Z)
-    plate += facets(w, h) ^ prism_z(CW / 2, CH / 2, w, h, r, DEV_Z1, CT + 5)      # kept within the plate's outline
+    def slab(z, off):
+        return prism_z(CW / 2, CH / 2, w + 2 * off, h + 2 * off, r + off, z - 0.0005, z + 0.0005)
+    g = GLUE_GAP
+    plate = prism_z(CW / 2, CH / 2, w - 2 * g, h - 2 * g, r - g, DEV_Z1, GLUE_TOP)
+    plate += Manifold.batch_hull([slab(GLUE_TOP, -g), slab(CT, 0)])   # tapering out to full size at the rim's top
+    (b0, b1), (c0, c1) = BEAD_Z["base"], BEAD_Z["crest"]
+    plate += Manifold.batch_hull([slab(b0, -g), slab(c0, BEAD), slab(c1, BEAD), slab(b1, -g)])
+    plate += facets(w, h) ^ (Manifold.batch_hull([slab(GLUE_TOP, -g), slab(CT, 0)])  # kept within the plate's
+                             + prism_z(CW / 2, CH / 2, w - 2 * g, h - 2 * g, r - g, CT, CT + 5))   # outline, GLUE_GAP in above the rim
     plate -= prism_z(CW / 2, SCREEN_CY, SCREEN, SCREEN, 1.5, DEV_Z1 - 1, CT + 5)             # screen window
     # no LED window: the green LED isn't used (the stopwatch icon shows timing in progress)
     bt = BEZEL_TAB                                     # along the dial, out to the case's outer face
@@ -578,9 +589,10 @@ def to_trimesh(m):
     return trimesh.Trimesh(np.asarray(mesh.vert_properties)[:, :3], np.asarray(mesh.tri_verts), process=False)  # merging near-duplicate points can break the closed mesh
 
 
-def main():
-    t, b = tub(), bezel()
-    parts = {"tub": t, "bezel": b}
+def main(which=("tub", "bezel")):
+    """Writes the printable STLs named in which. The tub is now edited outside this file (tub v7):
+    run `python3 case.py bezel` to write the bezel alone and leave it be."""
+    parts = {name: (tub if name == "tub" else bezel)() for name in which}
     stats = {}
     for name, m in parts.items():
         tm = to_trimesh(m)
@@ -601,4 +613,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main(tuple(sys.argv[1:]) or ("tub", "bezel"))
