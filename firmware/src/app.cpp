@@ -897,12 +897,12 @@ void showOffPageAndPowerOff() {
 // ------------------------------------------------------------------ input actions
 // ------------------------------------------------------------------ the mode menu
 int menuIndex(GameMode mode) {
-    int fallback = 0;
+    int fallback = 1;
     for (int i = 0; i < kStartupMenuCount; ++i) {
         if (kStartupMenuItems[i].action != StartupMenuAction::Mode) continue;
         const GameMode itemMode = kStartupMenuItems[i].mode;
         if (itemMode == mode) return i;
-        if (itemMode == GameMode::Competition) fallback = i;
+        if (itemMode == GameMode::Basic) fallback = i;
     }
     return fallback;
 }
@@ -939,7 +939,7 @@ GameMode chooseMode() {
         StartupMenuSelection& selection() { return selections[static_cast<uint8_t>(page)]; }
     } menu;
     // Store the mode itself, so inserting menu items can't change the selection on wake.
-    const uint8_t last = prefs.getUChar("menumode", static_cast<uint8_t>(GameMode::Competition));
+    const uint8_t last = prefs.getUChar("menumode", static_cast<uint8_t>(GameMode::Basic));
     menu.selection().select(menuIndex(static_cast<GameMode>(last)), kStartupMenuCount);
     const auto show = [&menu](board::Refresh refresh = board::Refresh::Partial) {
         publish(refresh, [&menu](Model& m) {

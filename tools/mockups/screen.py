@@ -209,11 +209,11 @@ def big_percent(d, f, pct, x0, x1, y0, y1):
 
 
 MENU_ITEMS = (
+    ("Tutorials", "Learn the controls"),
     ("Basic", "Just the stopwatch"),
     ("Competition", "Times only, by player"),
     ("League", "Team times, your shots"),
     ("Coach", "Track the whole team"),
-    ("Tutorials", "Learn the controls"),
     ("Preferences", "Device settings"),
 )
 TUTORIAL_MENU_ITEMS = (

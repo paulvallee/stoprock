@@ -16,11 +16,11 @@ struct StartupMenuItem {
 };
 
 inline constexpr StartupMenuItem kStartupMenuItems[] = {
+    {GameMode::Basic, "Tutorials", "Learn the controls", StartupMenuAction::Tutorials},
     {GameMode::Basic, "Basic", "Just the stopwatch"},
     {GameMode::Competition, "Competition", "Times only, by player"},
     {GameMode::League, "League", "Team times, your shots"},
     {GameMode::Coach, "Coach", "Track the whole team"},
-    {GameMode::Basic, "Tutorials", "Learn the controls", StartupMenuAction::Tutorials},
     {GameMode::Basic, "Preferences", "Device settings", StartupMenuAction::Preferences},
 };
 inline constexpr int kStartupMenuCount = sizeof kStartupMenuItems / sizeof kStartupMenuItems[0];
