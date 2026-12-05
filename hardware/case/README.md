@@ -7,7 +7,7 @@ groove in the tub's rim. Concept sketch: [`docs/mockups/case-concept.png`](../..
 | File | |
 |---|---|
 | `case.py` | The model, in code: change a number, run it, get new STLs |
-| `stoprock-case-tub.stl`, `stoprock-case-bezel.stl` | Printable parts, oriented for printing: tub v6 and bezel v2, whose buttons and joint were edited outside `case.py` (running `case.py` overwrites them with its own) |
+| `stoprock-case-tub.stl`, `stoprock-case-bezel.stl` | Printable parts, oriented for printing: tub v15 and bezel v6 (edited outside `case.py`: slit-free `0.90 mm` button membranes with 45° interior pusher ramps, open-top USB-C & rocker bridge tabs, dual `1.0 × 1.8 mm` speaker ports, beveled screen opening, 4 corner cord holes, flush strap tunnel, and clean flat back wordmark; running `case.py` overwrites them with its own) |
 | `preview.png` | Renders of both parts (made with `render/`) |
 | `mount-concept.png` | The same case on a cord lanyard and on a broom (silicone band) |
 | `buttons-mockup.png` | The buttons: views, cutaways and sections (made by `render/mockup.py`) |

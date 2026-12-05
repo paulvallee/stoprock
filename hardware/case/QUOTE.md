@@ -8,8 +8,8 @@ is for fit testing, and the design will likely change once printed.
 
 | File | Part | Size (mm, as oriented in the file) | Volume | Approx. weight (TPU) |
 |---|---|---|---|---|
-| `stoprock-case-tub.stl` | Tub: back and walls, two buttons, openings, strap tunnel, cord holes, logo on the back | 50.0 x 66.0 x 23.2 | 17.9 cm³ | 22 g |
-| `stoprock-case-bezel.stl` | Bezel: front frame round the screen, faceted front | 44.0 x 59.1 x 5.1 | 4.9 cm³ | 6 g |
+| `stoprock-case-tub.stl` | Tub: back and walls, two buttons, openings, strap tunnel, 4 corner cord holes, logo on the back | 50.0 x 66.0 x 23.2 | 17.6 cm³ | 21 g |
+| `stoprock-case-bezel.stl` | Bezel: front frame with beveled screen opening, faceted front, 4 corner cord holes | 44.0 x 60.0 x 5.1 | 4.4 cm³ | 5 g |
 
 Units are millimetres. Both files are already oriented for printing, each standing on its flat back
 (the bezel's faceted front facing up). `preview.png` shows both parts and how they fit.
@@ -26,33 +26,38 @@ Units are millimetres. Both files are already oriented for printing, each standi
 
 ## Features to be aware of
 
-- **Buttons** (top, and right side): each is a small pad standing 4 mm out of the wall, on a strip
-  of the wall freed by **two slits**, one above it and one below. The slits go through the wall at
-  45 degrees and are about **0.5 mm** wide (square to their faces), with rounded ends; inside, a
-  pocket thins each strip to **0.7 mm**. The slits need to come out open (not fused), and please
-  **don't put support in them or under the strips**: tearing it out would tear a strip. Nothing
-  there should need it (the slits' roofs are at 45 degrees).
-- **Faceted front**: the bezel's front is made of flat triangular planes at different angles (a
-  cut-gem look). The facets are part of the design: please keep their edges crisp.
-- **Joint**: a 0.4 mm bead round the bezel's edge sits in a matching groove inside the tub's rim,
-  with no clearance (the parts are glued, not snapped). On the right side the bezel has a tab that
-  reaches out to the case's outer face, over the rocker window.
-- **Rocker window** (right side): an opening round the device's dial wheel, about 27 x 16 mm at the
-  outer face and 19.5 x 11 mm at the inner, its sides at 45 degrees all round. Its top is formed by
-  the bezel's tab, its rounded corners all in the bezel.
-- **Strap tunnel**: a 21 x 2 mm tunnel runs across the back, open at both sides, for a lanyard or a
-  strap round a broom handle. In the print orientation its roof is a 21 mm bridge: please support
-  it if your process needs to, and leave the tunnel clear. It will be pulled on, so the back should
-  be fully solid.
-- **Cord holes**: two Ø 4.85 mm holes straight through the back (4.5 mm thick) and the bezel, at the
-  top corners, for a lanyard. Vertical in the print orientation.
-- **Logo**: the wordmark is debossed 0.6 mm into the back, which is the face the tub prints on.
-  Please keep the lettering crisp (a smooth bed or textured sheet are both fine).
-- Other openings: USB-C at the bottom (13.35 x 7.5 mm, rounded ends), a speaker slot in the top wall
-  (4.1 x 2.8 mm, rounded ends), and a Ø 1.8 mm pinhole through the back's outer skin into the strap
-  tunnel.
+- **Buttons** (top, and right side): each is a small pad standing 4 mm out of a solid, flush outer
+  wall (no slits), backed by an interior pocket that thins the wall membrane to **0.9 mm**. Both
+  interior button pusher tabs have **45-degree underside ramps** so they print gradually upward
+  from the inner membrane wall with no flat overhangs and **no interior support material needed**.
+- **Faceted front & beveled screen opening**: the bezel's front is made of flat triangular planes
+  at different angles (a cut-gem look) with a `2.3 mm` outward-flaring bevel around the `30 x 30 mm`
+  screen opening (`0.6 mm` vertical lip at the print bed). It prints flat with zero overhangs;
+  please keep the facet and bevel edges crisp.
+- **Joint & closing tabs**: a 0.4 mm bead round the bezel's edge sits in a matching groove inside
+  the tub's rim, with no clearance (the parts are glued, not snapped). On both the right side (over
+  the rocker window) and the bottom (over the USB-C U-slot), the bezel has flat `2.5 mm` closing
+  tabs that print flat from `Z = 0` and rest on matching `1.0 mm` horizontal bridge shelves on the
+  tub rim.
+- **Rocker window** (right side): an open-top opening round the device's dial wheel, about 27 x 16 mm
+  at the outer face and 19.5 x 11 mm at the inner, its sides at 45 degrees. Its top is closed by the
+  bezel's flat right tab.
+- **USB-C opening** (bottom): an open-top `13.35 mm` wide U-slot closed at the top by the bezel's
+  `15.35 x 2.5 mm` bottom tab, eliminating horizontal bridging over the USB port.
+- **Strap tunnel**: a `21 x 2.0 mm` tunnel runs across the back, flush with the inner cavity floor
+  (`Z = 2.70–4.70 mm`), open at both sides for a lanyard or broom-handle strap. Leave the tunnel
+  clear; the back should be fully solid.
+- **Cord holes**: four Ø 4.85 mm holes straight through the back (4.7 mm thick) and the bezel, at
+  all four corners (top and bottom), for a lanyard in either upright or inverted orientation.
+  Vertical in the print orientation.
+- **Speaker ports**: two small `1.0 x 1.8 mm` vertical holes (`1.5 mm` center pillar) in the top
+  wall, matched to the CoreInk's buzzer openings.
+- **Logo**: the `stoprock` wordmark is cleanly debossed `0.5 mm` into the flat back (which is the
+  face the tub prints on), centered diagonally to clear all four corner holes. Please keep the
+  lettering crisp (a smooth bed or textured sheet are both fine).
+- Other openings: a Ø 1.8 mm reset pinhole through the back's outer skin into the strap tunnel.
 - Other overhangs are small: the bead round the bezel (0.4 mm), and the undersides of the two 4 mm
-  button pads (they flare at 45 degrees out of the wall).
+  outer button pads (they flare at 45 degrees out of the wall).
 
 ## Quantities to quote
 
@@ -66,5 +71,5 @@ Please include: price per set at each quantity, setup fees, lead time, and shipp
 
 ## Questions welcome
 
-If any feature is too fine for your process (the 0.5 mm slits or the 0.7 mm strips round the
-buttons, most likely), please say what you'd change.
+If any feature is too fine for your process (the 0.9 mm button membranes or 1.0 mm speaker ports,
+most likely), please say what you'd change.
