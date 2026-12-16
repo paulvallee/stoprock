@@ -1,13 +1,13 @@
-"""Makes the seam between the tub and the bezel flush: tub v15 -> v17, bezel v6 -> v8.
+"""Makes the seam between the tub and the bezel flush: tub v15 -> v18, bezel v6 -> v9.
 
 These two parts were edited outside case.py, so this edits their printable STLs directly and leaves
 everything else in them as it was. The joint changes:
 
 - the joint is a right triangle in section: its flat base continues the ledge (the bezel's floor)
-  out into the wall, and its 45-degree slope runs back up to the wall. The tub's groove is 0.45 deep;
-  the bezel's bead, 0.28 proud, prints with its base on the bed, and leaves a 0.12 mm glue line
-  along the slope;
-- above the groove (z 18.95) up to the rim's top (21.0) the bezel's sides sit exactly on the rim's
+  out into the wall, and its 45-degree slope runs back up to the wall. The tub's groove is 0.72 deep;
+  the bezel's bead, 0.6 proud, prints with its base on the bed, and leaves a 0.12 mm glue line
+  across the slope;
+- above the groove (z 19.22) up to the rim's top (21.0) the bezel's sides sit exactly on the rim's
   inner wall, with no gap: the 0.12 mm gap that ran all the way up is gone;
 - the old groove (z 19.0-20.6) is filled. That also clears a folded, inside-out scrap of the side
   button's pocket that rose 0.35 mm above the ledge in v15.
@@ -29,12 +29,13 @@ import case as C
 
 RIM_TOP = C.CT                        # 21.0: the rim's top, and the bezel's back is at C.DEV_Z1 (18.5)
 # The joint is a right triangle in section: its flat base continues the ledge (the bezel's floor) out
-# into the wall, and its 45-degree slope runs back up to the wall. The groove in the tub is 0.45 deep at
-# the ledge and meets the wall 0.45 up; the bezel's bead is 0.28 proud at its floor and meets its side
-# 0.28 up, so the slopes are 0.12 apart square to them: the glue line.
-GROOVE_DEPTH = 0.45
-BEAD_PROUD = 0.28
-GROOVE_TOP = C.DEV_Z1 + GROOVE_DEPTH  # 18.95: above this the seam is flush, up to the rim's top
+# into the wall, and its 45-degree slope runs back up to the wall. The groove in the tub is 0.72 deep at
+# the ledge and meets the wall 0.72 up, leaving 0.53 of the 1.25 wall behind it; the bezel's bead is
+# 0.6 proud at its floor and meets its side 0.6 up. The slopes are 0.12 apart across (0.085 square to
+# them): the glue line.
+GROOVE_DEPTH = 0.72
+BEAD_PROUD = 0.6
+GROOVE_TOP = C.DEV_Z1 + GROOVE_DEPTH  # 19.22: above this the seam is flush, up to the rim's top
 
 
 def manifold(t):
@@ -103,7 +104,7 @@ def main(tub_in, bez_in, tub_out, bez_out):
     # those are dropped, or the 0.02 would keep the fill off the wall there too)
     gaps = CrossSection.compose([g for g in ((grow(3.0) - R) - wall).decompose() if g.area() > 0.01])
     gaps = gaps.offset(0.02, JoinType.Miter)
-    T = T + prism((grow(0.5) - R) - gaps, GROOVE_TOP + 0.02, 20.65)
+    T = T + prism((grow(0.5) - R) - gaps, 18.97, 20.65)   # all of the old groove; the new cut follows
     # (no need to clip the groove to the wall: above the ledge the tub is only wall; inside R the cut
     # only takes air above the ledge, and its base lies on the ledge's own plane)
     T = T - triangle(GROOVE_DEPTH, sink=0.1)
@@ -129,7 +130,9 @@ def main(tub_in, bez_in, tub_out, bez_out):
         t = welded(trimesh_of(pieces[0].translate(tuple(-np.asarray(shift)))))   # back to the file's own frame
         assert edges_ok(t) and t.is_winding_consistent, name
         orig = trimesh.load(src)
-        assert np.allclose(t.bounds[0], orig.bounds[0], atol=1e-3), (name, t.bounds[0], orig.bounds[0])
+        # same frame as the file it came from: the tub's box is unchanged; the bezel's bead can reach past
+        # its old outline, but it still sits on the bed at z 0
+        assert np.allclose(t.bounds[0] if name == "tub" else t.bounds[0][2], orig.bounds[0] if name == "tub" else orig.bounds[0][2], atol=1e-3), (name, t.bounds[0], orig.bounds[0])
         t.export(out)
         r = trimesh.load(out)                          # check the file as a slicer will read it
         assert r.is_watertight and len(r.split(only_watertight=False)) == 1, (name, r.is_watertight, len(r.split(only_watertight=False)))

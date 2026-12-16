@@ -36,8 +36,8 @@ Units are millimetres. Both files are already oriented for printing, each standi
   please keep the facet and bevel edges crisp.
 - **Joint & closing tabs**: round the bottom of the bezel's side runs a small triangular bead: its
   flat underside continues the bezel's back (so it prints on the bed), its top a 45-degree slope,
-  0.28 mm proud. It sits in a matching 0.45 mm triangular groove at the foot of the tub's rim, leaving
-  a 0.12 mm line for glue along the slope (the parts are glued, not snapped). Above it, from the
+  0.6 mm proud. It sits in a matching 0.72 mm triangular groove at the foot of the tub's rim, leaving
+  a 0.12 mm line for glue (the parts are glued, not snapped). Above it, from the
   groove up to the rim's top (about 2 mm), the bezel's sides meet the rim's inner wall with **no
   clearance**, so the seam is flush on the outside: please print the bezel's outline and the rim's
   inner wall to size. On both the right side (over
@@ -61,7 +61,7 @@ Units are millimetres. Both files are already oriented for printing, each standi
   face the tub prints on), centered diagonally to clear all four corner holes. Please keep the
   lettering crisp (a smooth bed or textured sheet are both fine).
 - Other openings: a Ø 1.8 mm reset pinhole through the back's outer skin into the strap tunnel.
-- Other overhangs are small: the groove round the tub's rim (0.45 mm, its roof at 45 degrees; the bezel's bead has a flat base on the bed), and the undersides of the two 4 mm
+- Other overhangs are small: the groove round the tub's rim (0.72 mm, its roof at 45 degrees; the bezel's bead has a flat base on the bed), and the undersides of the two 4 mm
   outer button pads (they flare at 45 degrees out of the wall).
 
 ## Quantities to quote
