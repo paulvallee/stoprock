@@ -34,9 +34,11 @@ Units are millimetres. Both files are already oriented for printing, each standi
   at different angles (a cut-gem look) with a `2.3 mm` outward-flaring bevel around the `30 x 30 mm`
   screen opening (`0.6 mm` vertical lip at the print bed). It prints flat with zero overhangs;
   please keep the facet and bevel edges crisp.
-- **Joint & closing tabs**: a 0.28 mm bead round the bezel's edge sits in a 0.4 mm groove inside
-  the tub's rim, leaving a 0.12-0.16 mm line for glue (the parts are glued, not snapped). Above the
-  groove, over the top 1.0 mm of the rim, the bezel's sides meet the rim's inner wall with **no
+- **Joint & closing tabs**: round the bottom of the bezel's side runs a small triangular bead: its
+  flat underside continues the bezel's back (so it prints on the bed), its top a 45-degree slope,
+  0.28 mm proud. It sits in a matching 0.45 mm triangular groove at the foot of the tub's rim, leaving
+  a 0.12 mm line for glue along the slope (the parts are glued, not snapped). Above it, from the
+  groove up to the rim's top (about 2 mm), the bezel's sides meet the rim's inner wall with **no
   clearance**, so the seam is flush on the outside: please print the bezel's outline and the rim's
   inner wall to size. On both the right side (over
   the rocker window) and the bottom (over the USB-C U-slot), the bezel has flat `2.5 mm` closing
@@ -59,7 +61,7 @@ Units are millimetres. Both files are already oriented for printing, each standi
   face the tub prints on), centered diagonally to clear all four corner holes. Please keep the
   lettering crisp (a smooth bed or textured sheet are both fine).
 - Other openings: a Ø 1.8 mm reset pinhole through the back's outer skin into the strap tunnel.
-- Other overhangs are small: the bead round the bezel (0.28 mm, 45-degree flanks), and the undersides of the two 4 mm
+- Other overhangs are small: the groove round the tub's rim (0.45 mm, its roof at 45 degrees; the bezel's bead has a flat base on the bed), and the undersides of the two 4 mm
   outer button pads (they flare at 45 degrees out of the wall).
 
 ## Quantities to quote

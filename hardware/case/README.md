@@ -7,8 +7,8 @@ groove in the tub's rim, its edge flush with the rim. Concept sketch: [`docs/moc
 | File | |
 |---|---|
 | `case.py` | The model, in code: change a number, run it, get new STLs |
-| `stoprock-case-tub.stl`, `stoprock-case-bezel.stl` | Printable parts, oriented for printing: tub v16 and bezel v7 (edited outside `case.py`: flush seam (see `flush_seam.py`), slit-free `0.90 mm` button membranes with 45° interior pusher ramps, open-top USB-C & rocker bridge tabs, dual `1.0 × 1.8 mm` speaker ports, beveled screen opening, 4 corner cord holes, flush strap tunnel, and clean flat back wordmark; running `case.py` overwrites them with its own) |
-| `flush_seam.py` | Made tub v16 and bezel v7 from v15 and v6 by editing their STLs: the groove moves down to 18.55–20.0 mm (the bead with it, leaving a 0.12–0.16 mm glue line), and the bezel's sides meet the rim's inner wall with no gap over the top 1.0 mm |
+| `stoprock-case-tub.stl`, `stoprock-case-bezel.stl` | Printable parts, oriented for printing: tub v17 and bezel v8 (edited outside `case.py`: flush seam with a triangular glue bead (see `flush_seam.py`), slit-free `0.90 mm` button membranes with 45° interior pusher ramps, open-top USB-C & rocker bridge tabs, dual `1.0 × 1.8 mm` speaker ports, beveled screen opening, 4 corner cord holes, flush strap tunnel, and clean flat back wordmark; running `case.py` overwrites them with its own) |
+| `flush_seam.py` | Made tub v17 and bezel v8 from v15 and v6 by editing their STLs: the joint is a right triangle in section, its flat base continuing the ledge (the bezel's floor), its 45° slope back up to the wall. Groove 0.45 mm, bead 0.28 mm, a 0.12 mm glue line along the slope; above it, from 18.95 mm to the rim's top, the bezel's sides meet the rim's inner wall with no gap |
 | `preview.png` | Renders of both parts (made with `render/`) |
 | `mount-concept.png` | The same case on a cord lanyard and on a broom (silicone band) |
 | `buttons-mockup.png` | The buttons: views, cutaways and sections (made by `render/mockup.py`) |
@@ -16,7 +16,7 @@ groove in the tub's rim, its edge flush with the rim. Concept sketch: [`docs/moc
 | `usb-mockup.png` | The USB-C opening against the CoreInk's ports (made by `render/usb.py`) |
 | `button-overlay.png` | Each button pad's outline over the CoreInk's key (made by `render/overlay.py`) |
 | `holes.png` | The cord holes (front and back) and the strap tunnel's exit beside the rocker window |
-| `seam.png` | Section through the joint, before (v15/v6) and after (v16/v7) the flush seam |
+| `seam.png` | Section through the joint, before (v15/v6) and after (v17/v8) the flush seam |
 | `band-section.png` | Section through the tunnel: the band's bonded overlap inside it |
 | `QUOTE.md` | What to send a print shop with the STLs |
 | `stoprock-case-quote.zip` | STLs + preview + QUOTE.md, ready to attach |

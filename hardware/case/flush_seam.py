@@ -1,14 +1,16 @@
-"""Makes the seam between the tub and the bezel flush: tub v15 -> v16, bezel v6 -> v7.
+"""Makes the seam between the tub and the bezel flush: tub v15 -> v17, bezel v6 -> v8.
 
 These two parts were edited outside case.py, so this edits their printable STLs directly and leaves
 everything else in them as it was. The joint changes:
 
-- the groove in the tub's rim moves 0.6 mm down, to z 18.4-20.0 (same shape: 0.4 deep, 45-degree
-  flanks), so the top 1.0 mm of the rim's inner wall, z 20.0-21.0, is plain straight wall;
-- the bezel's sides sit exactly on that wall, with no gap, from its back (z 18.5) up to the rim's
-  top (z 21.0): the 0.12 mm gap that ran all the way up is gone;
-- the glue goes in the groove: the bezel's bead moves down with it (base z 18.77-19.78, crest
-  19.05-19.5), 0.28 mm proud, leaving a 0.12-0.16 mm glue line all round it inside the groove.
+- the joint is a right triangle in section: its flat base continues the ledge (the bezel's floor)
+  out into the wall, and its 45-degree slope runs back up to the wall. The tub's groove is 0.45 deep;
+  the bezel's bead, 0.28 proud, prints with its base on the bed, and leaves a 0.12 mm glue line
+  along the slope;
+- above the groove (z 18.95) up to the rim's top (21.0) the bezel's sides sit exactly on the rim's
+  inner wall, with no gap: the 0.12 mm gap that ran all the way up is gone;
+- the old groove (z 19.0-20.6) is filled. That also clears a folded, inside-out scrap of the side
+  button's pocket that rose 0.35 mm above the ledge in v15.
 
 Where the tub's rim is cut away (along the dial, and over the USB-C opening) the bezel's tabs fill the
 gap already and nothing changes. Everything is in model coordinates (see render/from_print.py): the
@@ -26,12 +28,13 @@ from manifold3d import CrossSection, JoinType, Manifold, Mesh
 import case as C
 
 RIM_TOP = C.CT                        # 21.0: the rim's top, and the bezel's back is at C.DEV_Z1 (18.5)
-# z: bottom of lower flank, groove floor from..to, top of upper flank. It starts just above the ledge
-# (18.5), not on it, so the cut never touches the ledge's face.
-GROOVE_NEW = (18.55, 18.95, 19.6, 20.0)
-GROOVE_DEPTH = 0.4
-BEAD_NEW = (18.77, 19.05, 19.5, 19.78)  # flanks 0.22 inside the groove's (0.16 square to them)
-BEAD_PROUD = 0.28                     # crest 0.12 short of the groove's floor
+# The joint is a right triangle in section: its flat base continues the ledge (the bezel's floor) out
+# into the wall, and its 45-degree slope runs back up to the wall. The groove in the tub is 0.45 deep at
+# the ledge and meets the wall 0.45 up; the bezel's bead is 0.28 proud at its floor and meets its side
+# 0.28 up, so the slopes are 0.12 apart square to them: the glue line.
+GROOVE_DEPTH = 0.45
+BEAD_PROUD = 0.28
+GROOVE_TOP = C.DEV_Z1 + GROOVE_DEPTH  # 18.95: above this the seam is flush, up to the rim's top
 
 
 def manifold(t):
@@ -88,23 +91,22 @@ def main(tub_in, bez_in, tub_out, bez_out):
     def slab(cs, z):
         return prism(cs, z - 0.0005, z + 0.0005)
 
-    def trapezoid(z, d, sink=0.0):
-        # 45-degree flanks from R at z[0] and z[3] out to d; sink carries the flanks on past R, inward,
-        # so a bead is joined into the bezel's side rather than set face to face on it
-        a, b0, b1, c = z
-        return Manifold.batch_hull([slab(grow(-sink), a - sink), slab(grow(d), b0), slab(grow(d), b1), slab(grow(-sink), c + sink)])
+    def triangle(d, sink=0.0):
+        # flat base at the ledge from R out to d, 45-degree slope back to R d higher; sink carries the
+        # slope on past R, inward, so a bead joins into the bezel's side instead of meeting it face to face
+        return Manifold.batch_hull([prism(grow(d), C.DEV_Z1, C.DEV_Z1 + 0.001), slab(grow(-sink), C.DEV_Z1 + d + sink)])
 
-    # the tub: fill the old groove (where the wall stands both above and below it), cut the new one
+    # the tub: fill the old groove (19.0-20.6) where the wall stands, then cut the new one
     # (stopped 0.02 short of the wall's ends, along the dial and over the USB-C: ending exactly on
     # their faces pinches the mesh there)
     # (slicing leaves hair-thin slivers along the corners' arcs, where the slice is a millionth off R:
     # those are dropped, or the 0.02 would keep the fill off the wall there too)
     gaps = CrossSection.compose([g for g in ((grow(3.0) - R) - wall).decompose() if g.area() > 0.01])
     gaps = gaps.offset(0.02, JoinType.Miter)
-    T = T + prism((grow(GROOVE_DEPTH + 0.1) - R) - gaps, 18.95, 20.65)
-    # (no need to clip the groove to the wall: above the ledge the tub is only wall, and clipping to the
-    # wall's outline would put a cut face exactly on the wall's own face)
-    T = T - trapezoid(GROOVE_NEW, GROOVE_DEPTH)
+    T = T + prism((grow(0.5) - R) - gaps, GROOVE_TOP + 0.02, 20.65)
+    # (no need to clip the groove to the wall: above the ledge the tub is only wall; inside R the cut
+    # only takes air above the ledge, and its base lies on the ledge's own plane)
+    T = T - triangle(GROOVE_DEPTH, sink=0.1)
 
     # the bezel: nothing outside the wall's line where the wall stands, its side made up to that line
     # from its back to the rim's top, and the new bead
@@ -112,9 +114,9 @@ def main(tub_in, bez_in, tub_out, bez_out):
     band = (R - grow(-0.6)) ^ wall.offset(0.7, JoinType.Miter)
     added = prism(band, C.DEV_Z1, RIM_TOP) - B
     B = B + prism(band, C.DEV_Z1, RIM_TOP)
-    # (clipped to a ring along the wall: the hull fills the whole outline, and the ring, grown 0.05 past
-    # the wall's ends, never lands exactly on an existing face)
-    B = B + (trapezoid(BEAD_NEW, BEAD_PROUD, sink=0.1) ^ prism(wall.offset(0.05, JoinType.Miter) + (R - grow(-0.3)), 18.5, 20.0))
+    # (clipped to a ring along the wall: the hull fills the whole outline. The ring stops 0.02 short of
+    # the wall's ends, like the fill, so the bead doesn't poke out into the gaps under the tabs)
+    B = B + (triangle(BEAD_PROUD, sink=0.1) ^ prism(((grow(3.0) - R) - gaps) + (R - grow(-0.3)), C.DEV_Z1, 20.0))
     print(f"bezel: {added.volume():.1f} mm3 added along its sides to close the gap")
 
     clash = (T ^ B).volume()
