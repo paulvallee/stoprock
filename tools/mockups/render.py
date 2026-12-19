@@ -78,7 +78,7 @@ def render_sheets(wm):
     ], DOCS / "screens.png", header=header)
 
     sheet("The modes and their startup shortcuts", [
-        ("Basic XL (from the menu)", "Basic's times extra large: a stone a screen",
+        ("Basic XL (from the menu)", "The two newest B2H times, extra large",
          screen.basic_xl_screen(LEAGUE_STONES)),
         ("Competition (+ rocker middle)", "Times only, by player and THEM; badge for umpires",
          screen.competition_screen(LEAGUE_STONES, LEAGUE_ME, LEAGUE_ACTIVE)),
@@ -93,15 +93,19 @@ def render_sheets(wm):
     ], DOCS / "modes.png")
 
     half = [(LEAGUE_STONES[0][0], None, LEAGUE_STONES[0][2])] + LEAGUE_STONES[1:]
-    sheet("Basic XL: a stone a screen, each time across the full width", [
+    sheet("Basic XL: the two newest B2H times, each across the full width", [
         ("Basic, for comparison", "4 stones, 37 px digits: each time has half the width",
          screen.basic_screen(LEAGUE_STONES)),
-        ("Basic XL", "72 px digits, about twice Basic's",
+        ("Basic XL", "72 px digits; the newest stone's H2H small between",
          screen.basic_xl_screen(LEAGUE_STONES)),
-        ("B2H logged, H2H on the way", "The stopwatch is where the H2H will appear",
+        ("Timing a B2H", "The stopwatch is where it will appear; the last one moves down",
+         screen.basic_xl_screen(LEAGUE_STONES, waiting="b2h")),
+        ("B2H logged, H2H on the way", "A small stopwatch in the band while the H2H is timed",
          screen.basic_xl_screen(half, waiting="h2h")),
-        ("Scrolled back 2 stones", "Rocker down: a stone a press; the badge says which",
-         screen.basic_xl_screen(LEAGUE_STONES, scroll=2)),
+        ("Scrolled back 3", "Rocker down: a B2H a press; stone 5 has none, so it's skipped",
+         screen.basic_xl_screen(LEAGUE_STONES, scroll=3)),
+        ("The newest stone: an H2H only", "No B2H, so the B2H times stay; its H2H shows in the band",
+         screen.basic_xl_screen([(None, 13.95, 2)] + LEAGUE_STONES)),
     ], DOCS / "basic-xl.png", cols=2)
 
     def league(shots, focus="players", active=3, scrolling=False):

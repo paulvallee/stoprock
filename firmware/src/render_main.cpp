@@ -357,7 +357,7 @@ int main(int argc, char** argv) {
         writePbm(c, path);
     }
 
-    {  // basic XL: the same samples as basic, a stone on the screen
+    {  // basic XL: the same samples as basic, the two newest B2H times on the screen
         drawBasicXL(c, nullptr, 0, false, Tip::BasicIntro);
         snprintf(path, sizeof path, "%s/basic-xl-intro.pbm", dir);
         writePbm(c, path);
@@ -397,6 +397,19 @@ int main(int argc, char** argv) {
         writePbm(c, path);
         drawBasicXL(c, league, nl, false, Tip::None, Waiting::BackToHog, 2);
         snprintf(path, sizeof path, "%s/basic-xl-scroll-timing.pbm", dir);
+        writePbm(c, path);
+        drawBasicXL(c, league, nl, false, Tip::None, Waiting::None, 3);  // skips stone 5: no B2H
+        snprintf(path, sizeof path, "%s/basic-xl-scroll3.pbm", dir);
+        writePbm(c, path);
+        Stone more[sizeof league / sizeof league[0] + 1];
+        more[0] = Stone{-1, 1395, 2};  // the newest stone, an H2H only: in the band
+        for (int i = 0; i < nl; ++i) more[i + 1] = league[i];
+        drawBasicXL(c, more, nl + 1, false);
+        snprintf(path, sizeof path, "%s/basic-xl-h2h-newest.pbm", dir);
+        writePbm(c, path);
+        more[0] = Stone{2012, -1, 2};  // a B2H of 20.00s or more: the narrower font
+        drawBasicXL(c, more, nl + 1, false);
+        snprintf(path, sizeof path, "%s/basic-xl-b2h-20.pbm", dir);
         writePbm(c, path);
     }
 

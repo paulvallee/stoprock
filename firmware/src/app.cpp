@@ -161,8 +161,8 @@ bool isTimingButton(uint8_t b) { return b == board::kTop || b == board::kSide; }
 // Chosen at switch-on by what the rocker is doing while the side button is held:
 // nothing = competition, down = league, up = coach (docs/SPEC.md section 2).
 GameMode mode = GameMode::Competition;
-// Basic XL (a menu item of its own) is Basic's mode with its screen in extra-large times: a stone
-// on the screen instead of four. Everything else, and the databank's record, is Basic's.
+// Basic XL (a menu item of its own) is Basic's mode with its screen in extra-large times: the two newest
+// B2H times instead of four stones. Everything else, and the databank's record, is Basic's.
 bool basicXL = false;
 int basicRows() { return basicXL ? kBasicXLRows : kBasicRows; }
 const char* modeLabel() { return mode == GameMode::Basic && basicXL ? "basic xl" : modeName(mode); }
@@ -242,6 +242,21 @@ bool h2hOnly() { return h2hSwitchAt < 0 && stoneStart >= 0 && timing.state() == 
 ShotLog shots;
 Stone stones[kMaxStones];
 uint8_t stoneCount = 0;
+
+// Where the stone being timed will show its time: the stopwatch on the screen.
+Waiting waitingFor() {
+    return timing.state() == TimingState::Started     ? (h2hOnly() ? Waiting::HogToHogOnly : Waiting::BackToHog)
+           : timing.state() == TimingState::WaitingHH ? Waiting::HogToHog
+                                                      : Waiting::None;
+}
+
+// Basic: how far the rows scroll down (to older stones): the rows less those on the screen. Basic's
+// rows are the stones, and one under way with no time yet; XL's the B2H times (and one being timed).
+int basicScrollMost() {
+    const int rows = basicXL ? basicXLRowCount(stones, stoneCount, waitingFor())
+                             : stoneCount + (timing.state() == TimingState::Started ? 1 : 0);
+    return rows > basicRows() ? rows - basicRows() : 0;
+}
 
 // Every entry of this game in the order it was made, so undo takes back whichever came last.
 enum class Entry : uint8_t { Shot, Stone };
@@ -604,8 +619,8 @@ void syncModel(board::Refresh refresh = board::Refresh::Partial) {
         }
     }
     {  // basic: never scrolled past the end (an undo can take a row away)
-        const int most = stoneCount + (timing.state() == TimingState::Started ? 1 : 0) - basicRows();
-        if (basicScroll > (most > 0 ? most : 0)) basicScroll = most > 0 ? most : 0;
+        const int most = basicScrollMost();
+        if (basicScroll > most) basicScroll = most;
     }
     publish(refresh, [](Model& m) {
         m.mode = mode;
@@ -626,9 +641,7 @@ void syncModel(board::Refresh refresh = board::Refresh::Partial) {
         m.tip = offHint ? Tip::PowerOff : menuHint ? Tip::Menu : undoHint ? Tip::Undo : moveHint ? Tip::Move :
                 pageTipUntil >= 0 ? Tip::Page : tipWaiting || tipUntil >= 0 ? switchOn : Tip::None;
         m.focus = timeHistory.scrolling ? Focus::Players : focus;
-        m.waiting = timing.state() == TimingState::Started     ? (h2hOnly() ? Waiting::HogToHogOnly : Waiting::BackToHog)
-                    : timing.state() == TimingState::WaitingHH ? Waiting::HogToHog
-                                                               : Waiting::None;
+        m.waiting = waitingFor();
     });
 }
 
@@ -1280,12 +1293,10 @@ void onRockerPress(ButtonState& s, int64_t t) {
     lastRockerPress = t;
 }
 
-// Basic: the rows a row down (+1, older stones) or up (-1), as far as there are rows (4 show; XL 1).
+// Basic: the rows a row down (+1, older) or up (-1), as far as there are rows (4 stones show; XL 2 B2H).
 void scrollBasic(int dir) {
-    const bool fresh = timing.state() == TimingState::Started;  // a stone under way, no time yet: a row of its own
-    const int most = stoneCount + (fresh ? 1 : 0) - basicRows();
     const int to = basicScroll + dir;
-    if (to < 0 || to > (most > 0 ? most : 0)) { playError(); return; }
+    if (to < 0 || to > basicScrollMost()) { playError(); return; }
     basicScroll = to;
     sound.play(kClick, SoundKind::Click);
     Serial.printf("%s: scrolled %d\n", modeLabel(), basicScroll);

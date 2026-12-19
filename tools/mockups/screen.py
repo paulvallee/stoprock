@@ -727,34 +727,61 @@ def basic_screen(stones, low_battery=False, tip=False, waiting=None, scroll=0):
 # Basic XL: Basic for reading from further away. A stone a screen: its B2H across the full width,
 # black on white, above its H2H, white on black; the badge strip below. Each time has the whole width
 # (Basic's half), so the digits can be about twice Basic's. The rocker scrolls a stone a press.
-BASIC_XL_ROW_H = (H - TIP_H) // 2  # 87
-BASIC_XL_ROWS = 1  # stones on the screen
-STOPWATCH_XL = 20  # ring radius, where a time is awaited
+# Basic XL: for a sweeper who judges B2H: the two newest B2H times, each across the full width, black on
+# white, newest on top; between them a thin white-on-black band with the H2H, small (a stopwatch while one
+# is timed). The rocker scrolls a B2H a press; stones with no B2H are skipped.
+BASIC_XL_ROW_H = 77  # a B2H row: 72 px digits
+BASIC_XL_BAND_H = (H - TIP_H) - 2 * BASIC_XL_ROW_H  # 20: the H2H band between the rows
+BASIC_XL_ROWS = 2  # B2H times on the screen
+STOPWATCH_XL = 20  # ring radius, where a B2H is awaited
+
+
+def basic_xl_rows(stones, waiting):
+    """The B2H rows to scroll through, newest first: (b2h, stopwatch in its place, h2h, stopwatch in the
+    band, stone number counting from the newest, 1; None for a stone being timed with no time yet)."""
+    rows = []
+    if waiting == "b2h":  # a stone under way, no time yet: a row of its own
+        rows.append((None, True, None, False, None))
+    for i, st in enumerate(stones):
+        if st[0] is not None:
+            rows.append((st[0], False, st[1], i == 0 and waiting == "h2h", i + 1))
+    return rows
 
 
 def basic_xl_screen(stones, low_battery=False, tip=False, waiting=None, scroll=0):
-    """As basic_screen, one stone on the screen: scroll is stones scrolled down (to older ones)."""
+    """stones: (b2h, h2h, ...) newest first; scroll: B2H rows scrolled down (to older ones). The band shows
+    the H2H of the stone in the top row; unscrolled, of the newest stone, which may have no B2H."""
     f = fonts()
     img = Image.new("1", (W, H), 1)
     d = ImageDraw.Draw(img)
     d.fontmode = "1"
     strip = H - TIP_H
-    # H2H: white on black, a 2 px white line between it and the badge strip so the two don't merge
-    d.rectangle([0, BASIC_XL_ROW_H, W - 1, strip - 3], fill=0)
-    rows = basic_rows(stones, waiting)
+    band0, band1 = BASIC_XL_ROW_H, BASIC_XL_ROW_H + BASIC_XL_BAND_H
+    d.rectangle([0, band0, W - 1, band1 - 1], fill=0)
+    rows = basic_xl_rows(stones, waiting)
     scroll = max(0, min(scroll, len(rows) - BASIC_XL_ROWS))
+    shown = rows[scroll:scroll + BASIC_XL_ROWS]
+    for k, (bh, watch, *_) in enumerate(shown):
+        y0 = k * band1
+        if bh is not None:
+            font = f["xl_long"] if bh >= 20 else f["xl"]
+            dseg_number(d, bh, font, 0, W, y0, y0 + BASIC_XL_ROW_H, margin=0, align="center")
+        elif watch:
+            stopwatch(d, W // 2, y0 + BASIC_XL_ROW_H // 2, STOPWATCH_XL)
+    hh, watch_hh = (shown[0][2], shown[0][3]) if shown else (None, False)
+    if scroll == 0:
+        if waiting == "h2h-only":  # a stone under way that can only be an H2H
+            hh, watch_hh = None, True
+        elif waiting != "b2h" and stones and stones[0][0] is None:  # the newest stone: an H2H, no B2H
+            hh, watch_hh = stones[0][1], False
+    if hh is not None:
+        dseg_number(d, hh, f["pct"], 0, W, band0, band1, margin=0, align="center", fill=1)
+    elif watch_hh:
+        stopwatch(d, W // 2, (band0 + band1) // 2 + 2, STOPWATCH_SMALL, 1)
     note = None
-    if rows:
-        bh, hh, watch_bh, watch_hh, num = rows[scroll]
-        for k, (v, watch) in enumerate(((bh, watch_bh), (hh, watch_hh))):
-            y0 = k * BASIC_XL_ROW_H
-            if v is not None:
-                font = f["xl_long"] if v >= 20 else f["xl"]
-                dseg_number(d, v, font, 0, W, y0, y0 + BASIC_XL_ROW_H, margin=0, align="center", fill=k)
-            elif watch:
-                stopwatch(d, W // 2, y0 + BASIC_XL_ROW_H // 2, STOPWATCH_XL, k)
-        if scroll > 0 and num is not None:  # which stone shows, counting from the newest
-            note = f"{num} of {len(stones)}"
+    if scroll > 0:  # which stones show, counting from the newest
+        nums = [n for *_, n in shown if n is not None]
+        note = f"{nums[0]}-{nums[-1]} of {len(stones)}" if len(nums) > 1 else f"{nums[0]} of {len(stones)}"
     badge_strip(img, d, f, "BASIC XL", low_battery, note)
     if tip in HOLD_TIPS:
         tooltip(d, f, HOLD_TIPS[tip], HINT_TOP, strip)

@@ -376,8 +376,28 @@ void drawBasic(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery, T
     if (holdTip(tip)) undoTip(c, kHintTop, strip, tip);
 }
 
-// Basic XL: a stone a screen, its B2H across the full width, black on white, above its H2H, white on
-// black, the badge strip below. A 2 px white line keeps the H2H's black off the strip's.
+// Basic XL: the two newest B2H times across the full width, black on white, newest on top, an H2H
+// small in a white-on-black band between them. Rows: a stone being timed for its B2H (the stopwatch),
+// then the stones with a B2H, newest first.
+constexpr int kXLRowH = 77, kXLBandH = (H - TIP_H) - 2 * kXLRowH;  // 72 px digits; the band, 20
+
+int basicXLRowCount(const Stone* stones, uint8_t count, Waiting waiting) {
+    int n = waiting == Waiting::BackToHog ? 1 : 0;
+    for (int i = 0; i < count; ++i) n += stones[i].bh >= 0;
+    return n;
+}
+
+// The stone in row r: -1 the one being timed for its B2H, -2 none.
+static int basicXLStone(const Stone* stones, uint8_t count, Waiting waiting, int r) {
+    if (waiting == Waiting::BackToHog) {
+        if (r == 0) return -1;
+        --r;
+    }
+    for (int i = 0; i < count; ++i)
+        if (stones[i].bh >= 0 && r-- == 0) return i;
+    return -2;
+}
+
 void drawBasicXL(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery, Tip tip, Waiting waiting,
                  int scroll, ScreenRotation rotation) {
     c.clear();
@@ -385,32 +405,49 @@ void drawBasicXL(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery,
         c.blit(*kBasicIntros[rotationIndex(rotation)], 0, 0);
         return;
     }
-    const int strip = H - TIP_H, rowH = (H - TIP_H) / 2;
-    c.fillRect(0, rowH, W - 1, strip - 3);
-    const bool fresh = waiting == Waiting::BackToHog || waiting == Waiting::HogToHogOnly;  // a row of its own
-    const int rows = count + (fresh ? 1 : 0);
+    const int strip = H - TIP_H, band0 = kXLRowH, band1 = kXLRowH + kXLBandH;
+    c.fillRect(0, band0, W - 1, band1 - 1);
+    const int rows = basicXLRowCount(stones, count, waiting);
     if (scroll > rows - kBasicXLRows) scroll = rows - kBasicXLRows;
     if (scroll < 0) scroll = 0;
-    char buf[12];
-    bool note = false;
-    if (rows > 0) {
-        const int s = scroll - (fresh ? 1 : 0);  // s < 0: the stone under way, no time yet
-        const int32_t vals[2] = {s < 0 ? -1 : stones[s].bh, s < 0 ? -1 : stones[s].hh};
-        const bool watch[2] = {s < 0 && waiting == Waiting::BackToHog,
-                               (s < 0 && waiting == Waiting::HogToHogOnly) || (s == 0 && waiting == Waiting::HogToHog)};
-        for (int k = 0; k < 2; ++k) {
-            const int y0 = k * rowH;
-            if (vals[k] >= 0)
-                dsegNumber(c, vals[k], 0, W, y0, y0 + rowH, 0, vals[k] >= 2000 ? kFontDseg60 : kFontDseg72, true, k == 0);
-            else if (watch[k])
-                c.blit(kStopwatchXL.bm, W / 2 - kStopwatchXL.cx, y0 + rowH / 2 - kStopwatchXL.cy, k == 0);
-        }
-        if (scroll > 0 && s >= 0) {
-            snprintf(buf, sizeof buf, "%d of %d", s + 1, count);
-            note = true;
+    int first = 0, last = 0;  // the stone numbers shown, counting from the newest, 1
+    for (int k = 0; k < kBasicXLRows && scroll + k < rows; ++k) {
+        const int i = basicXLStone(stones, count, waiting, scroll + k), y0 = k * band1;
+        if (i >= 0) {
+            dsegNumber(c, stones[i].bh, 0, W, y0, y0 + kXLRowH, 0, stones[i].bh >= 2000 ? kFontDseg60 : kFontDseg72, true);
+            if (!first) first = i + 1;
+            last = i + 1;
+        } else if (i == -1) {
+            c.blit(kStopwatchXL.bm, W / 2 - kStopwatchXL.cx, y0 + kXLRowH / 2 - kStopwatchXL.cy, true);
         }
     }
-    badgeStrip(c, "BASIC XL", lowBattery, note ? buf : nullptr);
+    // The band: the top row's H2H; unscrolled, the newest stone's, which may have no B2H.
+    int32_t hh = -1;
+    bool watch = false;
+    const int top = rows > 0 ? basicXLStone(stones, count, waiting, scroll) : -2;
+    if (top >= 0) {
+        hh = stones[top].hh;
+        watch = top == 0 && waiting == Waiting::HogToHog;
+    }
+    if (scroll == 0) {
+        if (waiting == Waiting::HogToHogOnly) {  // a stone under way that can only be an H2H
+            hh = -1;
+            watch = true;
+        } else if (waiting != Waiting::BackToHog && count > 0 && stones[0].bh < 0) {
+            hh = stones[0].hh;
+            watch = false;
+        }
+    }
+    if (hh >= 0)
+        dsegNumber(c, hh, 0, W, band0, band1, 0, kFontDseg16, true, false);
+    else if (watch)
+        c.blit(kStopwatchSmall.bm, W / 2 - kStopwatchSmall.cx, (band0 + band1) / 2 + 2 - kStopwatchSmall.cy, false);
+    char buf[16];
+    if (scroll > 0 && first) {
+        if (last != first) snprintf(buf, sizeof buf, "%d-%d of %d", first, last, count);
+        else snprintf(buf, sizeof buf, "%d of %d", first, count);
+    }
+    badgeStrip(c, "BASIC XL", lowBattery, scroll > 0 && first ? buf : nullptr);
     if (holdTip(tip)) undoTip(c, kHintTop, strip, tip);
 }
 
