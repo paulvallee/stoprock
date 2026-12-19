@@ -35,6 +35,8 @@ constexpr int64_t kMoveHintUs = 350000;       // "Moving time" 0.35s into a hold
                                                // move the cursor can last 0.2s; the move itself is at 1s
 constexpr int64_t kPowerHoldUs = 3 * kSec;
 constexpr int64_t kOffHintUs = kSec / 2;       // "Keep holding to turn off" from then (a timing click is quicker)
+constexpr int64_t kMenuHoldUs = 2 * kSec;      // hold the top button 2s: back to the mode menu (a new game)
+constexpr int64_t kMenuHintUs = kSec / 2;      // "Keep holding for the menu" from then, as the side button's hint
 constexpr int64_t kDoublePressUs = 400000;     // two rocker presses within 0.4s: a double press
 constexpr int64_t kFocusHoldUs = kSec / 2;     // hold rocker up on the rocks to return to the timing columns
 constexpr int64_t kMoveStepUs = kSec;          // holding up moves the newest time this often (first at 1s)
@@ -227,11 +229,14 @@ int64_t followAt = -1;
 int64_t lastRockerPress = -kSec; // when the rocker centre was last pressed (for a double press)
 
 TimingEngine timing;
-struct SideClick {
+// What a timing button's last click did, so a hold that begins with it (the side button's to switch
+// off, the top button's for the menu) can take it back.
+struct TimingClick {
     Outcome outcome;
     uint32_t stoneRevision;
 };
-SideClick sideClick{};
+TimingClick sideClick{};
+TimingClick topClick{};
 uint32_t stoneRevision = 0;  // changes whenever a different stone becomes the newest
 bool h2hOnly() { return h2hSwitchAt < 0 && stoneStart >= 0 && timing.state() == TimingState::Started; }
 ShotLog shots;
@@ -273,6 +278,8 @@ int64_t pageTipUntil = -1;
 // passed (a double click changes position and shows the card again: no blink in between).
 int64_t cardDismissAt = -1;
 bool offHint = false;            // "Keep holding to turn off": the side button held, not yet 3s
+bool menuHint = false;           // "Keep holding for the menu": the top button held, not yet 2s
+bool menuRequested = false;      // the top button was held 2s: loop() goes back to the mode menu
 bool moveHint = false;           // "Keep holding to move time": rocker up (or down) held to move a time, till let go
 
 // Sleeping while a stone is timed (setting "sleeptiming", default on). Light sleep stops the
@@ -427,7 +434,7 @@ void newGame() {
     shots.setCapacity(8 * perEnd);  // 8 ends
     focus = Focus::Players;
     timing.reset();
-    sideClick = {};
+    sideClick = topClick = {};
     stoneStart = h2hSwitchAt = -1;
     gameStartUs = esp_timer_get_time();
     entryCount = 0;
@@ -616,7 +623,7 @@ void syncModel(board::Refresh refresh = board::Refresh::Partial) {
         m.off = false;
         m.menu = false;
         const Tip switchOn = mode == GameMode::Basic ? Tip::BasicIntro : Tip::SwitchOn;
-        m.tip = offHint ? Tip::PowerOff : undoHint ? Tip::Undo : moveHint ? Tip::Move :
+        m.tip = offHint ? Tip::PowerOff : menuHint ? Tip::Menu : undoHint ? Tip::Undo : moveHint ? Tip::Move :
                 pageTipUntil >= 0 ? Tip::Page : tipWaiting || tipUntil >= 0 ? switchOn : Tip::None;
         m.focus = timeHistory.scrolling ? Focus::Players : focus;
         m.waiting = timing.state() == TimingState::Started     ? (h2hOnly() ? Waiting::HogToHogOnly : Waiting::BackToHog)
@@ -1125,6 +1132,7 @@ void onTimingPress(int64_t t, uint8_t b) {
     else sound.play(kClick, SoundKind::Click);
     handleOutcome(o, t);
     if (b == board::kSide) sideClick = {o, stoneRevision};
+    if (b == board::kTop) topClick = {o, stoneRevision};
     if ((wasScrolling || wasOnRocks) && o.event == TimingEvent::IgnoredTooSoon) syncModel();
     // Nothing to wait for between clicks: sleep as soon as the beep and screen are done.
     if (sleepWhileTiming || !timing.active()) sleepAt = t;
@@ -1205,16 +1213,16 @@ bool onUndo() {
     return true;
 }
 
-// The side button has been held long enough for "Keep holding to turn off": that press is the start
-// of a power-off, not a timing click, so what its click did is taken back (at once: let go or not,
-// that timing would never give a time). A stone it started (or
-// restarted) is cancelled; a B2H it logged goes with its stone; an H2H it logged goes, the stone
-// keeping its B2H if it had one.
-void takeBackSideClick(int64_t pressedAt) {
-    const TimingEvent event = sideClick.outcome.event;
-    const bool hadBh = sideClick.outcome.hadBh;
-    const bool sameStone = sideClick.stoneRevision == stoneRevision;
-    sideClick = {};
+// A timing button has been held long enough for its hint (the side button's "Keep holding to turn
+// off", the top button's "Keep holding for the menu"): that press is the start of a hold, not a timing
+// click, so what its click did is taken back (at once: let go or not, that timing would never give a
+// time). A stone it started (or restarted) is cancelled; a B2H it logged goes with its stone; an H2H
+// it logged goes, the stone keeping its B2H if it had one.
+void takeBackClick(TimingClick& click, int64_t pressedAt, const char* why) {
+    const TimingEvent event = click.outcome.event;
+    const bool hadBh = click.outcome.hadBh;
+    const bool sameStone = click.stoneRevision == stoneRevision;
+    click = {};
     const int64_t now = esp_timer_get_time();
 
     if (event == TimingEvent::Started || event == TimingEvent::Restarted || event == TimingEvent::BH) {
@@ -1234,7 +1242,7 @@ void takeBackSideClick(int64_t pressedAt) {
     }
     reaim(now);
     sound.play(kUndo, SoundKind::Undo);
-    Serial.println("timing: side click taken back (it was the start of a power-off hold)");
+    Serial.printf("timing: click taken back (it was the start of %s)\n", why);
 }
 
 // Coach: the other page. Page 2 is the rocks page (the rocker on the rocks), page 1 opens on the times.
@@ -1487,6 +1495,10 @@ int64_t pollButtons(int64_t now) {
                 offHint = false;
                 syncModel();
             }
+            if (b == board::kTop && menuHint) {  // let go before 2s: no menu (the click stays taken back)
+                menuHint = false;
+                syncModel();
+            }
         }
 
         // holds
@@ -1508,8 +1520,18 @@ int64_t pollButtons(int64_t now) {
             }
             if (b == board::kSide && raw && !offHint && now - s.downSince >= kOffHintUs) {
                 offHint = true;
-                takeBackSideClick(s.downSince);
+                takeBackClick(sideClick, s.downSince, "a power-off hold");
                 syncModel();
+            }
+            if (b == board::kTop && raw && !menuHint && now - s.downSince >= kMenuHintUs) {
+                menuHint = true;
+                takeBackClick(topClick, s.downSince, "a hold for the menu");
+                syncModel();
+            }
+            if (b == board::kTop && raw && now - s.downSince >= kMenuHoldUs) {
+                s.holdFired = true;
+                menuHint = false;
+                menuRequested = true;  // loop() does it, outside the button scan
             }
             if (b == board::kSide && raw && now - s.downSince >= kPowerHoldUs) {
                 s.holdFired = true;
@@ -1688,6 +1710,41 @@ void serialCommands() {
     if (board::command(other, sizeof other)) runCommand(other);
 }
 
+// A button already held (the side button used to switch on, the top button held for the menu) is
+// neither a press nor a hold: it does nothing until it has been let go. Edges queued meanwhile (the
+// timing buttons pressed at the menu) are dropped.
+void primeButtons() {
+    Edge e;
+    while (xQueueReceive(edgeQueue, &e, 0) == pdTRUE) {}
+    for (uint8_t b = 0; b < board::kButtonCount; ++b) {
+        const bool held = board::held(orientedRocker(static_cast<board::Button>(b)));
+        buttons[b].rawDown = buttons[b].down = held;
+        buttons[b].holdFired = held;
+        buttons[b].pending = false;
+    }
+}
+
+// The top button held 2s: the game ends as at switch-off (the databank closes it, with the battery),
+// and the mode menu opens with this mode selected. The mode chosen starts a new game, as a switch-on.
+void returnToMenu() {
+    menuRequested = false;
+    Serial.printf("menu: leaving the %s game\n", modeLabel());
+    if (gameStartUs > 0) bank.endGame(board::batteryPercent(), board::clockNow());
+    offHint = menuHint = undoHint = moveHint = false;
+    pageTipUntil = -1;
+    prefs.putUChar("menumode", static_cast<uint8_t>(mode));  // the menu opens on the mode just left
+    prefs.putBool("menuxl", basicXL);
+    mode = chooseMode();
+    prefs.putUChar("menumode", static_cast<uint8_t>(mode));
+    prefs.putBool("menuxl", basicXL);
+    coachPage = 0;
+    newGame();
+    primeButtons();
+    const int64_t now = esp_timer_get_time();
+    activity(now);
+    syncModel(board::Refresh::FastScreen);
+}
+
 }  // namespace
 
 // ------------------------------------------------------------------ Arduino entry points
@@ -1722,13 +1779,7 @@ void setup() {
     prefs.putBool("menuxl", basicXL);
     newGame();  // every switch-on starts a new game
 
-    // A button already held at start-up (the side button used to switch on) is neither a
-    // press nor a hold: it does nothing until it has been let go.
-    for (uint8_t b = 0; b < board::kButtonCount; ++b) {
-        const bool held = board::held(orientedRocker(static_cast<board::Button>(b)));
-        buttons[b].rawDown = buttons[b].down = held;
-        buttons[b].holdFired = held;
-    }
+    primeButtons();
     attachInterruptArg(board::pin(board::kTop), onEdge, reinterpret_cast<void*>(board::kTop), FALLING);
     attachInterruptArg(board::pin(board::kSide), onEdge, reinterpret_cast<void*>(board::kSide), FALLING);
 
@@ -1745,6 +1796,10 @@ void loop() {
     int64_t now = esp_timer_get_time();
     if (basicIntroClearing && !displayBusy) basicIntroClearing = false;
     const int64_t pendingClick = pollButtons(now);
+    if (menuRequested) {
+        returnToMenu();
+        return;
+    }
     handleOutcome(timing.poll(now, pendingClick), now);
     sound.update(now);
     serialCommands();

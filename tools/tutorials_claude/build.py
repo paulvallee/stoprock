@@ -483,6 +483,24 @@ def turn_off(c):
     badge(c, 172, 106, "3s", r=12)
 
 
+def to_menu(c):
+    """Hold the top button 2s: back to the mode menu (shown on the screen as a little list of cards)."""
+    centre = (100, 83) if c.rotation == 180 else (100, 88)  # 180: as Timing buttons, clear of the copy
+    at = oriented_device(c, centre) if c.rotation else device(c, 24, 55, 1.36)
+    sx, sy = at["screen"]
+    for dy in (-7, 0, 7):  # the menu: three cards, the middle one selected
+        c.rrect(sx - 12, sy + dy - 2.5, sx + 12, sy + dy + 2.5, 1.2, fill=0 if dy == 0 else 255, outline=0, width=1.2)
+    if c.rotation:
+        point = {90: (30, 79), 180: (48, 122), 270: (169, 94)}[c.rotation]
+        button_callout(c, "Menu", point, at["top"], arrow=True)
+        badge(c, *{90: (30, 104), 180: (158, 118), 270: (169, 70)}[c.rotation], "2s", r=11)
+        return
+    tx, ty = at["top"]
+    label(c, "Top", 128, 47)
+    c.arrow((124, 55), (106, 55), (tx + 15, ty + 1), (tx + 1, ty + 1), width=2.4, head=7)
+    badge(c, 146, 86, "2s", r=12)
+
+
 def skip_menu(c):
     # the rocker held as the side button switches it on: which mode each part opens
     if landscape(c):
@@ -530,18 +548,21 @@ CARDS = {
     "pages": ("Two pages", coach_pages, ("Double-click the middle", "to switch times and rocks.")),
     "undo": ("Undo", undo, ("Hold the middle 1 second", "to undo a time or shot.")),
     "undo_times": ("Undo", undo, ("Hold the middle 1 second", "to undo the last time.")),
+    "to_menu": ("Back to the menu", to_menu, ("Hold the top button", "2 seconds for the menu.")),
     "off": ("Turn off", turn_off, ("Hold the side button", "3 seconds to turn off.")),
     "menu": ("Skip the menu", skip_menu, ("Hold the rocker as you", "turn it on to skip the menu.")),
     "h2h": ("Hog to hog only", hog_to_hog, ("Start at the near hog?", "After 7s it times H2H.")),
 }
 DECKS = {
     # Basic has no switch-on shortcut (only the menu opens it), so no Skip the menu card
-    "Basic": ("buttons", "stone", "h2h", "read", "basic_older", "undo_times", "off"),
-    "Competition": ("buttons", "stone", "h2h", "read", "turn", "fix", "older", "position", "undo_times", "off",
-                    "menu"),
+    "Basic": ("buttons", "stone", "h2h", "read", "basic_older", "undo_times", "to_menu", "off"),
+    "Competition": ("buttons", "stone", "h2h", "read", "turn", "fix", "older", "position", "undo_times", "to_menu",
+                    "off", "menu"),
     # Older times (hold down once) before Log your shot (hold down again): the order the holds go in
-    "League": ("buttons", "stone", "h2h", "read", "turn", "fix", "older", "rocks", "position", "undo", "off", "menu"),
-    "Coach": ("buttons", "stone", "h2h", "read", "turn", "fix", "older", "coach_rocks", "pages", "undo", "off", "menu"),
+    "League": ("buttons", "stone", "h2h", "read", "turn", "fix", "older", "rocks", "position", "undo", "to_menu",
+               "off", "menu"),
+    "Coach": ("buttons", "stone", "h2h", "read", "turn", "fix", "older", "coach_rocks", "pages", "undo", "to_menu",
+              "off", "menu"),
 }
 
 
@@ -588,6 +609,7 @@ def build(mode, index, rotation=0):
     if rotation:
         lines = {
             "off": ("Hold the power button", "3 seconds to turn off."),
+            "to_menu": ("Hold the Menu button", "2 seconds for the menu."),
         }.get(key, lines)
     if landscape(c):
         lines = {

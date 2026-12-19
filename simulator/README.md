@@ -49,7 +49,7 @@ first run also downloads the push-button part (`pushbutton.wasm`) from the esp-e
 
 | Key | Mouse | Button |
 |---|---|---|
-| <kbd>Space</kbd> or <kbd>T</kbd> | **top** | Timing press |
+| <kbd>Space</kbd> or <kbd>T</kbd> | **top** | Timing press. Hold 2s to go back to the mode menu (a new game). |
 | <kbd>S</kbd> | **side / power** | Timing press. Hold 3s to switch off. Press again to wake to the mode menu. |
 | <kbd>↑</kbd> / <kbd>↓</kbd> | rocker **▲** / **▼** | Physical rocker ends. At 0°, up is previous, left or newer. Down is next, right or older. |
 | <kbd>Enter</kbd> | rocker **●** | Select in a menu. Hold 1s to undo while in a mode. Double-click to change position in League or Competition, or switch Coach pages. |

@@ -287,9 +287,12 @@ static void switchOnTip(Canvas& c, uint8_t me, ScreenRotation rotation) {
 }
 
 // While the rocker centre is held, before the undo (1s): the hold does something. tip says which:
-// Undo, or PowerOff (the side button held, before it switches off).
+// Undo, PowerOff (the side button held, before it switches off) or Menu (the top button held, before
+// it goes to the mode menu).
+static bool holdTip(Tip tip) { return tip == Tip::Undo || tip == Tip::PowerOff || tip == Tip::Menu; }
 static void undoTip(Canvas& c, int top, int bottom, Tip tip = Tip::Undo) {
-    const char* const lines[2] = {"Keep holding", tip == Tip::PowerOff ? "to turn off" : "to undo"};
+    const char* const lines[2] = {"Keep holding", tip == Tip::PowerOff ? "to turn off" :
+                                                  tip == Tip::Menu     ? "for the menu" : "to undo"};
     tooltip(c, lines, 2, top, bottom);
 }
 
@@ -370,7 +373,7 @@ void drawBasic(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery, T
     }
     if (scroll > 0) snprintf(buf, sizeof buf, "%d-%d of %d", first, last, count);
     badgeStrip(c, "BASIC", lowBattery, scroll > 0 ? buf : nullptr);
-    if (tip == Tip::Undo || tip == Tip::PowerOff) undoTip(c, kHintTop, strip, tip);
+    if (holdTip(tip)) undoTip(c, kHintTop, strip, tip);
 }
 
 // Basic XL: a stone a screen, its B2H across the full width, black on white, above its H2H, white on
@@ -408,7 +411,7 @@ void drawBasicXL(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery,
         }
     }
     badgeStrip(c, "BASIC XL", lowBattery, note ? buf : nullptr);
-    if (tip == Tip::Undo || tip == Tip::PowerOff) undoTip(c, kHintTop, strip, tip);
+    if (holdTip(tip)) undoTip(c, kHintTop, strip, tip);
 }
 
 constexpr int kHistorySplits = 4;
@@ -547,7 +550,7 @@ void drawCompetition(Canvas& c, const Stone* stones, uint8_t count, uint8_t me, 
     badgeStrip(c, "COMPETITION", lowBattery, history.scrolling ? "SCROLL MODE" : nullptr);
     c.fillRect(0, strip, W - 1, strip, false);
     if (tip == Tip::SwitchOn) switchOnTip(c, me, rotation);
-    if (tip == Tip::Undo || tip == Tip::PowerOff) undoTip(c, kHintTop, strip, tip);
+    if (holdTip(tip)) undoTip(c, kHintTop, strip, tip);
     if (tip == Tip::Move) moveTip(c, strip, H);  // over the badge strip
 }
 
@@ -586,7 +589,7 @@ void drawLeague(Canvas& c, const Stone* stones, uint8_t count, const ShotLog& sh
     }
     if (shots.count() > 0) bigPercent(c, kFontDseg16, shots.percent(), x0, W - 2, y0, H);
     if (tip == Tip::SwitchOn) switchOnTip(c, me, rotation);
-    if (tip == Tip::Undo || tip == Tip::PowerOff) undoTip(c, kHintTop, top, tip);
+    if (holdTip(tip)) undoTip(c, kHintTop, top, tip);
     if (tip == Tip::Move) moveTip(c, top, H);  // over your rocks
 }
 
@@ -616,7 +619,7 @@ void drawCoachTimer(Canvas& c, const Stone* stones, uint8_t count, const ShotLog
     for (int row = 0; row < 2; ++row) endRow(c, shots, first + row, bottom + 24 + row * 15);
     if (focus == Focus::Players) focusBox(c, 0, kTimesY1, W - 1, bottom + 1);
     else focusBox(c, 0, bottom, W - 1, H - 1);
-    if (tip == Tip::Undo || tip == Tip::PowerOff) undoTip(c, kHintTop, bottom, tip);
+    if (holdTip(tip)) undoTip(c, kHintTop, bottom, tip);
     if (tip == Tip::Page) pageTip(c, kHintTop, bottom);
     if (tip == Tip::Move) moveTip(c, bottom, H);  // over the rocks
 }
@@ -644,7 +647,7 @@ void drawCoachRocks(Canvas& c, const Stone* stones, uint8_t count, const ShotLog
     }
     if (focus == Focus::Players) focusBox(c, 0, 0, W - 1, 34);
     else focusBox(c, 0, 33, W - 1, rocksBottom + 1);
-    if (tip == Tip::Undo || tip == Tip::PowerOff) undoTip(c, 47, rocksBottom, tip);
+    if (holdTip(tip)) undoTip(c, 47, rocksBottom, tip);
     if (tip == Tip::Page) pageTip(c, 47, rocksBottom);
     if (tip == Tip::Move) moveTip(c, rocksBottom - 40, rocksBottom);
 }

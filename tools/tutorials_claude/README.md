@@ -12,12 +12,12 @@ the firmware (`firmware/lib/stoprock_ui/src/tutorial_data.cpp`). Each card is a 
 
 | Deck | Cards |
 |---|---|
-| Basic (7) | Timing buttons, Time a stone, Hog to hog only, Read the times, Older stones, Undo, Turn off (no Skip the menu: Basic has no switch-on shortcut) |
-| Competition (11) | Timing buttons, Time a stone, Hog to hog only, Read the times, Who's throwing, Wrong player?, Older times, Your position, Undo, Turn off, Skip the menu |
-| League (12) | as Competition, plus Log your shot (after Older times: hold down once, then again) |
-| Coach (12) | as League, with Two pages instead of Your position, and Log a shot (a coach isn't throwing) |
+| Basic (8) | Timing buttons, Time a stone, Hog to hog only, Read the times, Older stones, Undo, Back to the menu, Turn off (no Skip the menu: Basic has no switch-on shortcut; Basic XL uses this deck) |
+| Competition (12) | Timing buttons, Time a stone, Hog to hog only, Read the times, Who's throwing, Wrong player?, Older times, Your position, Undo, Back to the menu, Turn off, Skip the menu |
+| League (13) | as Competition, plus Log your shot (after Older times: hold down once, then again) |
+| Coach (13) | as League, with Two pages instead of Your position, and Log a shot (a coach isn't throwing) |
 
-Timing first (Hog to hog only right after Time a stone, as a way to time one), then reading and the rocker, then power.
+Timing first (Hog to hog only right after Time a stone, as a way to time one), then reading and the rocker, then back to the menu and power.
 
 ## Copy
 
@@ -34,6 +34,7 @@ Timing first (Hog to hog only right after Time a stone, as a way to time one), t
 | Your position | Double-click the middle / to change your position. |
 | Two pages (Coach) | Double-click the middle / to switch times and rocks. |
 | Undo | Hold the middle 1 second / to undo a time or shot. (Basic, Competition: the last time.) |
+| Back to the menu | Hold the top button / 2 seconds for the menu. (Rotated: "Hold the Menu button", the button the callout names.) |
 | Turn off | Hold the side button / 3 seconds to turn off. |
 | Skip the menu | Hold the rocker as you / turn it on to skip the menu. |
 | Hog to hog only | Start at the near hog? / After 7s it times H2H. |

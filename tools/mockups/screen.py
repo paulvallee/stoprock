@@ -583,6 +583,8 @@ def newest_row(d, f, stones, waiting, mid, fonts_, y0, y1, r, cy):
 HINT_TOP = TIMES_Y1 + 2
 UNDO_TIP = ("Keep holding", "to undo")
 OFF_TIP = ("Keep holding", "to turn off")
+MENU_TIP = ("Keep holding", "for the menu")  # the top button held, before it goes to the mode menu (2s)
+HOLD_TIPS = {"undo": UNDO_TIP, "off": OFF_TIP, "menu": MENU_TIP}
 PAGE_TIP = ("Double click", "to change page")
 MOVE_HINT = ("Moving time",)
 POSITION_TITLES = ("Lead", "Second", "Third", "Skip")
@@ -717,8 +719,8 @@ def basic_screen(stones, low_battery=False, tip=False, waiting=None, scroll=0):
         nums = [n for *_, n in shown if n is not None]
         note = f"{nums[0]}-{nums[-1]} of {len(stones)}"
     badge_strip(img, d, f, "BASIC", low_battery, note)
-    if tip in ("undo", "off"):
-        tooltip(d, f, UNDO_TIP if tip == "undo" else OFF_TIP, HINT_TOP, strip)
+    if tip in HOLD_TIPS:
+        tooltip(d, f, HOLD_TIPS[tip], HINT_TOP, strip)
     return img
 
 
@@ -754,8 +756,8 @@ def basic_xl_screen(stones, low_battery=False, tip=False, waiting=None, scroll=0
         if scroll > 0 and num is not None:  # which stone shows, counting from the newest
             note = f"{num} of {len(stones)}"
     badge_strip(img, d, f, "BASIC XL", low_battery, note)
-    if tip in ("undo", "off"):
-        tooltip(d, f, UNDO_TIP if tip == "undo" else OFF_TIP, HINT_TOP, strip)
+    if tip in HOLD_TIPS:
+        tooltip(d, f, HOLD_TIPS[tip], HINT_TOP, strip)
     return img
 
 
@@ -869,8 +871,8 @@ def competition_screen(stones, me=0, active=0, low_battery=False, tip=False, wai
     timing_history(d, f, stones, league_columns(me), active, strip, scroll, scrolling, visible=visible)
     badge_strip(img, d, f, "COMPETITION", low_battery, "SCROLL MODE" if scrolling else None)
     d.line((0, strip, W - 1, strip), fill=1)
-    if tip in ("undo", "off"):
-        tooltip(d, f, UNDO_TIP if tip == "undo" else OFF_TIP, HINT_TOP, strip)
+    if tip in HOLD_TIPS:
+        tooltip(d, f, HOLD_TIPS[tip], HINT_TOP, strip)
     elif tip == "move":  # over the badge strip, clear of the columns
         tooltip(d, f, MOVE_HINT, strip, H)
     elif tip:
@@ -931,8 +933,8 @@ def league_screen(stones, shots, me=0, active=0, low_battery=False, tip=False, w
         y0 += 13
     if shots:
         big_percent(d, f["pct"], percent_of(sum(shots), len(shots)), x0, W - 2, y0, H)
-    if tip in ("undo", "off"):
-        tooltip(d, f, UNDO_TIP if tip == "undo" else OFF_TIP, HINT_TOP, top)
+    if tip in HOLD_TIPS:
+        tooltip(d, f, HOLD_TIPS[tip], HINT_TOP, top)
     elif tip == "move":  # over your rocks, clear of the columns
         tooltip(d, f, MOVE_HINT, top, H)
     elif tip:  # below the headers, over the rocks too: it doesn't fit above them
@@ -1020,8 +1022,8 @@ def coach_timer_screen(stones, shots, waiting=None, active=0, tip=False, focus="
         d.rectangle([0, TIMES_Y1, W - 1, bottom + 1], outline=0, width=2)
     else:
         d.rectangle([0, bottom, W - 1, H - 1], outline=0, width=2)
-    if tip in ("undo", "off"):
-        tooltip(d, f, UNDO_TIP if tip == "undo" else OFF_TIP, HINT_TOP, bottom)
+    if tip in HOLD_TIPS:
+        tooltip(d, f, HOLD_TIPS[tip], HINT_TOP, bottom)
     elif tip == "page":
         tooltip(d, f, PAGE_TIP, HINT_TOP, bottom)
     elif tip == "move":  # over the rocks, clear of the columns
@@ -1063,8 +1065,8 @@ def coach_rocks_screen(stones, shots, waiting=None, tip=False, focus="players"):
         d.rectangle([0, 0, W - 1, 34], outline=0, width=2)
     else:
         d.rectangle([0, 33, W - 1, rocks_bottom + 1], outline=0, width=2)
-    if tip in ("undo", "off"):
-        tooltip(d, f, UNDO_TIP if tip == "undo" else OFF_TIP, 47, rocks_bottom)
+    if tip in HOLD_TIPS:
+        tooltip(d, f, HOLD_TIPS[tip], 47, rocks_bottom)
     elif tip == "page":
         tooltip(d, f, PAGE_TIP, 47, rocks_bottom)
     elif tip == "move":

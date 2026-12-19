@@ -199,6 +199,19 @@ int main(int argc, char** argv) {
     drawLeague(c, league, nl, shots, 1, 1, false, Tip::PowerOff);
     snprintf(path, sizeof path, "%s/league-off.pbm", dir);
     writePbm(c, path);
+    // the top button held: "Keep holding for the menu", every mode
+    drawLeague(c, league, nl, shots, 1, 1, false, Tip::Menu);
+    snprintf(path, sizeof path, "%s/league-menu.pbm", dir);
+    writePbm(c, path);
+    drawCompetition(c, league, nl, 1, 1, false, Tip::Menu);
+    snprintf(path, sizeof path, "%s/competition-menu.pbm", dir);
+    writePbm(c, path);
+    drawBasic(c, league, nl, false, Tip::Menu);
+    snprintf(path, sizeof path, "%s/basic-menu.pbm", dir);
+    writePbm(c, path);
+    drawBasicXL(c, league, nl, false, Tip::Menu);
+    snprintf(path, sizeof path, "%s/basic-xl-menu.pbm", dir);
+    writePbm(c, path);
     // the rocker held to move the newest time: "Keep holding to move time" over the bottom
     drawCompetition(c, league, nl, 1, 1, false, Tip::Move);
     snprintf(path, sizeof path, "%s/competition-move.pbm", dir);
@@ -229,6 +242,12 @@ int main(int argc, char** argv) {
         writePbm(c, path);
         drawCoachRocks(c, many, 12, s35, Waiting::None, Tip::PowerOff);
         snprintf(path, sizeof path, "%s/coach2-off.pbm", dir);
+        writePbm(c, path);
+        drawCoachTimer(c, many, 12, s35, Waiting::None, 0, Tip::Menu);
+        snprintf(path, sizeof path, "%s/coach1-menu.pbm", dir);
+        writePbm(c, path);
+        drawCoachRocks(c, many, 12, s35, Waiting::None, Tip::Menu);
+        snprintf(path, sizeof path, "%s/coach2-menu.pbm", dir);
         writePbm(c, path);
         drawCoachTimer(c, many, 12, s35, Waiting::None, 0, Tip::None, Focus::Rocks);
         snprintf(path, sizeof path, "%s/coach1-rocks.pbm", dir);
