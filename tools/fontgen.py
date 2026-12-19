@@ -111,6 +111,8 @@ def main():
     emit_font("kFontDseg24", f["top_small"], "0123456789", out)  # coach page 2's newest stone
     emit_font("kFontDseg20", f["coach_pct"], "0123456789", out)
     emit_font("kFontDseg16", f["pct"], "0123456789", out)
+    emit_font("kFontDseg72", f["xl"], "0123456789", out)  # Basic XL
+    emit_font("kFontDseg60", f["xl_long"], "0123456789", out)  # ... an H2H of 20.00s
     ascii_chars = "".join(chr(c) for c in range(32, 127))
     emit_font("kFontSpleen6x12", f["label"], ascii_chars + "°", out)
     emit_font("kFontMenuTitle", f["menu_title"], ascii_chars + "°", out)
@@ -156,6 +158,7 @@ def main():
     # the stopwatch shown where a time is awaited: in the large row, and coach page 2's small one
     emit_sprite("kStopwatch", lambda d, c: screen.stopwatch(d, c, c, screen.STOPWATCH_BIG), 31, out)
     emit_sprite("kStopwatchSmall", lambda d, c: screen.stopwatch(d, c, c, screen.STOPWATCH_SMALL), 23, out)
+    emit_sprite("kStopwatchXL", lambda d, c: screen.stopwatch(d, c, c, screen.STOPWATCH_XL), 51, out)
     # Percent-sign slashes: one per possible digit height (the "1" is shorter in DSEG).
     pct = f["pct"]
     boxes = {ch: screen.ink(ch, pct) for ch in "0123456789"}

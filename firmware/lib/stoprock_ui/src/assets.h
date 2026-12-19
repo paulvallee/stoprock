@@ -34,6 +34,8 @@ extern const Font kFontDseg33;      // ... an H2H of 20.00s, too wide at 37
 extern const Font kFontDseg24;      // coach page 2's newest result
 extern const Font kFontDseg20;      // coach page 2's percentages
 extern const Font kFontDseg16;      // percentage
+extern const Font kFontDseg72;      // Basic XL: a time across the full width
+extern const Font kFontDseg60;      // ... an H2H of 20.00s, too wide at 72
 extern const Font kFontSpleen6x12;  // labels and tips
 extern const Font kFontSpleen12x24; // the hold hints (only their letters)
 extern const Font kFontMenuTitle;  // Nunito ExtraBold, 18 px
@@ -56,6 +58,7 @@ extern const Sprite kMadeSmall;     // made: the rock filled
 extern const Sprite kMissedSmall;   // missed: a dot in the ring
 extern const Sprite kStopwatch;      // where a time is awaited, in the large row (ring radius 10)
 extern const Sprite kStopwatchSmall; // ... and in coach page 2's smaller row (radius 6)
+extern const Sprite kStopwatchXL;    // ... and in Basic XL (radius 20)
 
 // Slash of the drawn % sign, for each sign height. The sprite origin is the top left.
 struct PercentSlash {

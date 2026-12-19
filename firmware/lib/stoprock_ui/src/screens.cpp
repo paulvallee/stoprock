@@ -373,6 +373,44 @@ void drawBasic(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery, T
     if (tip == Tip::Undo || tip == Tip::PowerOff) undoTip(c, kHintTop, strip, tip);
 }
 
+// Basic XL: a stone a screen, its B2H across the full width, black on white, above its H2H, white on
+// black, the badge strip below. A 2 px white line keeps the H2H's black off the strip's.
+void drawBasicXL(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery, Tip tip, Waiting waiting,
+                 int scroll, ScreenRotation rotation) {
+    c.clear();
+    if (tip == Tip::BasicIntro) {
+        c.blit(*kBasicIntros[rotationIndex(rotation)], 0, 0);
+        return;
+    }
+    const int strip = H - TIP_H, rowH = (H - TIP_H) / 2;
+    c.fillRect(0, rowH, W - 1, strip - 3);
+    const bool fresh = waiting == Waiting::BackToHog || waiting == Waiting::HogToHogOnly;  // a row of its own
+    const int rows = count + (fresh ? 1 : 0);
+    if (scroll > rows - kBasicXLRows) scroll = rows - kBasicXLRows;
+    if (scroll < 0) scroll = 0;
+    char buf[12];
+    bool note = false;
+    if (rows > 0) {
+        const int s = scroll - (fresh ? 1 : 0);  // s < 0: the stone under way, no time yet
+        const int32_t vals[2] = {s < 0 ? -1 : stones[s].bh, s < 0 ? -1 : stones[s].hh};
+        const bool watch[2] = {s < 0 && waiting == Waiting::BackToHog,
+                               (s < 0 && waiting == Waiting::HogToHogOnly) || (s == 0 && waiting == Waiting::HogToHog)};
+        for (int k = 0; k < 2; ++k) {
+            const int y0 = k * rowH;
+            if (vals[k] >= 0)
+                dsegNumber(c, vals[k], 0, W, y0, y0 + rowH, 0, vals[k] >= 2000 ? kFontDseg60 : kFontDseg72, true, k == 0);
+            else if (watch[k])
+                c.blit(kStopwatchXL.bm, W / 2 - kStopwatchXL.cx, y0 + rowH / 2 - kStopwatchXL.cy, k == 0);
+        }
+        if (scroll > 0 && s >= 0) {
+            snprintf(buf, sizeof buf, "%d of %d", s + 1, count);
+            note = true;
+        }
+    }
+    badgeStrip(c, "BASIC XL", lowBattery, note ? buf : nullptr);
+    if (tip == Tip::Undo || tip == Tip::PowerOff) undoTip(c, kHintTop, strip, tip);
+}
+
 constexpr int kHistorySplits = 4;
 constexpr int kHistoryMargin = 4;
 constexpr int kHistoryBarHeight = 3;

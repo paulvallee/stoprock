@@ -2,7 +2,7 @@
 
 A pocket curling stopwatch with a shot-percentage tracker. Version 0.3 (design agreed; firmware in `firmware/`, first runs on a CoreInk in November 2026).
 
-Mockups: [`mockups/screens.png`](mockups/screens.png) (off page, league screen, low battery), [`mockups/modes.png`](mockups/modes.png) (the four modes) and [`mockups/rocker-storyboard.png`](mockups/rocker-storyboard.png). Regenerate them with `python tools/mockups/render.py`.
+Mockups: [`mockups/screens.png`](mockups/screens.png) (off page, league screen, low battery), [`mockups/modes.png`](mockups/modes.png) (the modes), [`mockups/basic-xl.png`](mockups/basic-xl.png) (Basic XL beside Basic) and [`mockups/rocker-storyboard.png`](mockups/rocker-storyboard.png). Regenerate them with `python tools/mockups/render.py`.
 
 ## 1. Purpose
 
@@ -54,7 +54,7 @@ Directions below refer to the rocker as seen with the screen upright at its sele
 
 ### Start-up modes
 
-Switching on with the side button alone shows the **mode menu**: the 176 px logo stays fixed above a scrollable window with three visible cards. Each card shows a mode and a short description. The last-used mode is selected. Rocker up/down moves the selection and wraps at the ends. Press the rocker centre to open the selected mode. To skip it, hold the rocker while switching on (middle competition, down league, up coach). At the menu the side button held 3s still switches off, and 5 minutes untouched switches off too.
+Switching on with the side button alone shows the **mode menu**: the 176 px logo stays fixed above a scrollable window with three visible cards. Each card shows a mode and a short description, in this order: Tutorials, Basic XL, Basic, Competition, League, Coach, Preferences. The last-used mode is selected (Basic on first boot). Rocker up/down moves the selection and wraps at the ends. Press the rocker centre to open the selected mode. To skip it, hold the rocker while switching on (middle competition, down league, up coach). At the menu the side button held 3s still switches off, and 5 minutes untouched switches off too.
 
 **Tutorials** in the mode menu opens a second picker headed Tutorials. Choose Basic, Competition, League or Coach. Use rocker up/down (left/right in landscape) to go back or forward through the illustrated cards (Basic 7, Competition 11, League 12, Coach 12: one idea a card; timing first, then reading the screen and the rocker, then power), and centre to return to the Tutorials picker; going back from the first card or forward from the last also returns to it. The cards are drawn by `tools/tutorials_claude/build.py` and stored whole in the firmware (`tools/tutorials.py`). Choose Back to return to the mode menu.
 
@@ -71,6 +71,7 @@ Switching on with the side button alone shows the **mode menu**: the 176 px logo
 | Side button + rocker **middle** (or choose it in the menu) | **Competition** | Times only: three player columns at a time, with a cursor on the player about to throw; a black badge strip at the bottom shows the stoprock logo and `COMPETITION` / `STOPWATCH ONLY`, for an umpire | Up moves left, down moves right; hold up to move the newest time, hold down to enter scroll mode; double press: your position |
 | Side button + rocker **down** (or the menu) | **League** | Section 8: your teammates' and the other team's times, your own 16 rocks and % | Up moves left, down moves right; hold up to move the newest time; hold down for history, then hold down for made / missed; undo; double press: your position |
 | Side button + rocker **up** (or the menu) | **Coach** | Two pages (section 8a): times by position and THEM, the whole team's 64 rocks | As in League, up moves left and down moves right; hold up to move the newest time, hold down for history, then hold down for made / missed; undo; double press switches page |
+| The menu only | **Basic XL** | Basic for reading from further away: one stone at a time, its B2H black on white across the top half and its H2H white on black across the bottom half; the badge strip reads `BASIC XL` | As in Basic, a stone a press |
 | The menu only | **Basic** | Times only, as big as they go: a row a stone (newest first, 4 rows), B2H black on white on the left, H2H white on black on the right, no players; the badge strip as in competition, reading `BASIC` | Down / up scroll to older / newer stones, a row a press; hold the middle 1s to undo |
 
 - The menu starts on the mode used last; competition the first time, because it is what a tournament allows: World Curling's rules (R11(c)) limit stopwatches to giving time data only, and forbid electronic communication. Competition mode shows and records times only, and never uses the radio (the radio isn't used in any mode yet).
@@ -101,7 +102,7 @@ A stone gives at most one **B2H** (back line, or tee line, to hog line) followed
 
 ## 5. Shots
 
-- League: 8 ends × 2 rocks = 16 slots, filled in order. Coach: 8 ends × 4 positions × 2 rocks = 64 slots, in throwing order (lead, lead, second, second, third, third, skip, skip). Competition and Basic have no shot log.
+- League: 8 ends × 2 rocks = 16 slots, filled in order. Coach: 8 ends × 4 positions × 2 rocks = 64 slots, in throwing order (lead, lead, second, second, third, third, skip, skip). Competition, Basic and Basic XL have no shot log.
 - The **cursor** (the slot's own circle drawn bold, 3 px, so it never reaches past its slot) sits on the slot the next made/missed entry will fill. At the start of a game it is on end 1, rock 1. When all slots are filled the cursor disappears.
 - Up/down with all slots filled, or undo with nothing to undo: error buzz, no change.
 - **Percentage** = made ÷ rocks logged so far this game. Empty slots don't count. Coach mode shows one per position.
@@ -165,6 +166,8 @@ Competition and League open with a position card over the history at 0°. In the
 
 **Basic.** Competition's times with no players, for reading at a distance: four rows of 43 px, a stone each, newest first, in DSEG7 37 px (an H2H of 20.00s at 33 px), B2H black on white left of x 92 and H2H white on black right of it, 1 px lines between rows. The top row is the stone being timed, with the stopwatch where its time will appear, as in the other modes. The badge strip (bottom 26 px) reads `BASIC` / `STOPWATCH ONLY`. There is no cursor or throw order. A tutorial points to the top and side timing buttons at entry. It closes after 20 seconds on screen or on any button press. A rocker press that closes it does nothing else; a press of the top or side button closes it and also clicks, as with the position card, so the first stone's start isn't lost. The rocker **scrolls**: down a row to older stones, up to newer, through the last 32 kept for the screen (a click at the end beeps the error tone); while scrolled, the badge's second line says which stones show, counting from the newest (`5-8 of 14`), so an old time can't pass for the newest. Starting the stopwatch scrolls back to the top. Holding the middle 1s undoes, as everywhere. The databank records the stones with no player (`null`); `tools/analyze_games.py` skips basic games.
 
+**Basic XL.** Basic for reading from further away, its own card in the mode menu (above Basic). It is Basic in everything but the screen: the same intro tutorial, timing, undo, sounds and scrolling, and the databank records its games as `basic`. In Basic each time has half the width, which caps the digits at 37 px; Basic XL shows one stone at a time, each time across the full width, in DSEG7 72 px (about twice Basic's; an H2H of 20.00s at 60 px). Two rows of 87 px above the badge strip: the B2H black on white on top, the H2H white on black below, with a 2 px white line between the H2H and the strip. The stone being timed is the one on screen, with the stopwatch (ring radius 20) where its time will appear. The rocker scrolls a stone a press; while scrolled, the badge's second line says which stone shows, counting from the newest (`3 of 14`). The badge reads `BASIC XL` / `STOPWATCH ONLY` (or `Battery low`). The menu remembers the choice (`menuxl` in the preferences, beside `menumode`).
+
 ## 9. Off page
 
 The 200 × 200 off page uses the 176 px wordmark and “Hold here to wake me up!” A curved arrow points toward the physical side button, at the bottom right in the 0° view. The layout adapts at 90°, 180° and 270°. Where battery data is available, a battery icon shows estimated games left, “Charge soon” when the one-game reserve is reached, or charge percentage until there is enough game history to estimate. The image stays visible after power cuts.
@@ -211,7 +214,7 @@ The four bars on the Sounds page set the buzzer drive to 1%, 5%, 20% or 50% of e
 
 | Font | Use | Licence |
 |---|---|---|
-| DSEG7 Classic Bold | Newest result, percentage | SIL Open Font License 1.1 |
+| DSEG7 Classic Bold | Newest result, percentage, Basic XL's times | SIL Open Font License 1.1 |
 | Spleen 6×12 | Labels | BSD 2-clause |
 | Spleen 12×24 | Hold hints | BSD 2-clause |
 | Nunito Black | Logo | SIL Open Font License 1.1 |

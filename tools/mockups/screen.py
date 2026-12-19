@@ -178,6 +178,8 @@ def _make_fonts():
         tiny=SegFont(h=9, w=5, t=1, gap=1),  # equal-width cells: a "1" sits on the right
         pct=ImageFont.truetype(str(DSEG), 16),
         coach_pct=ImageFont.truetype(str(DSEG), 20),
+        xl=ImageFont.truetype(str(DSEG), 72),  # Basic XL: a time across the full width ("13.92": 185 px)
+        xl_long=ImageFont.truetype(str(DSEG), 60),  # ... an H2H of 20.00s, too wide at 72
     )
 
 
@@ -210,6 +212,7 @@ def big_percent(d, f, pct, x0, x1, y0, y1):
 
 MENU_ITEMS = (
     ("Tutorials", "Learn the controls"),
+    ("Basic XL", "Extra-large times"),
     ("Basic", "Just the stopwatch"),
     ("Competition", "Times only, by player"),
     ("League", "Team times, your shots"),
@@ -714,6 +717,43 @@ def basic_screen(stones, low_battery=False, tip=False, waiting=None, scroll=0):
         nums = [n for *_, n in shown if n is not None]
         note = f"{nums[0]}-{nums[-1]} of {len(stones)}"
     badge_strip(img, d, f, "BASIC", low_battery, note)
+    if tip in ("undo", "off"):
+        tooltip(d, f, UNDO_TIP if tip == "undo" else OFF_TIP, HINT_TOP, strip)
+    return img
+
+
+# Basic XL: Basic for reading from further away. A stone a screen: its B2H across the full width,
+# black on white, above its H2H, white on black; the badge strip below. Each time has the whole width
+# (Basic's half), so the digits can be about twice Basic's. The rocker scrolls a stone a press.
+BASIC_XL_ROW_H = (H - TIP_H) // 2  # 87
+BASIC_XL_ROWS = 1  # stones on the screen
+STOPWATCH_XL = 20  # ring radius, where a time is awaited
+
+
+def basic_xl_screen(stones, low_battery=False, tip=False, waiting=None, scroll=0):
+    """As basic_screen, one stone on the screen: scroll is stones scrolled down (to older ones)."""
+    f = fonts()
+    img = Image.new("1", (W, H), 1)
+    d = ImageDraw.Draw(img)
+    d.fontmode = "1"
+    strip = H - TIP_H
+    # H2H: white on black, a 2 px white line between it and the badge strip so the two don't merge
+    d.rectangle([0, BASIC_XL_ROW_H, W - 1, strip - 3], fill=0)
+    rows = basic_rows(stones, waiting)
+    scroll = max(0, min(scroll, len(rows) - BASIC_XL_ROWS))
+    note = None
+    if rows:
+        bh, hh, watch_bh, watch_hh, num = rows[scroll]
+        for k, (v, watch) in enumerate(((bh, watch_bh), (hh, watch_hh))):
+            y0 = k * BASIC_XL_ROW_H
+            if v is not None:
+                font = f["xl_long"] if v >= 20 else f["xl"]
+                dseg_number(d, v, font, 0, W, y0, y0 + BASIC_XL_ROW_H, margin=0, align="center", fill=k)
+            elif watch:
+                stopwatch(d, W // 2, y0 + BASIC_XL_ROW_H // 2, STOPWATCH_XL, k)
+        if scroll > 0 and num is not None:  # which stone shows, counting from the newest
+            note = f"{num} of {len(stones)}"
+    badge_strip(img, d, f, "BASIC XL", low_battery, note)
     if tip in ("undo", "off"):
         tooltip(d, f, UNDO_TIP if tip == "undo" else OFF_TIP, HINT_TOP, strip)
     return img

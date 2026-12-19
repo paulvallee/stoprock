@@ -43,7 +43,7 @@ Type into the serial console:
 | `serialwindow on` / `off` | Keep a 2s console window after rocker presses (default off) |
 | `n` | Start a new game now (switching on also does) |
 | `o` | Switch off (shows the wake screen) |
-| `mode basic` / `mode competition` / `mode league` / `mode coach` | Start a new game in that mode, as if switched on with the rocker (for testing) |
+| `mode basic` / `mode basicxl` / `mode competition` / `mode league` / `mode coach` | Start a new game in that mode, as if switched on with the rocker (for testing) |
 | `page` | Coach mode: switch page, as a double press of the rocker does |
 
 ## After a real game: the clock audit

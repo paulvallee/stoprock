@@ -159,6 +159,11 @@ bool isTimingButton(uint8_t b) { return b == board::kTop || b == board::kSide; }
 // Chosen at switch-on by what the rocker is doing while the side button is held:
 // nothing = competition, down = league, up = coach (docs/SPEC.md section 2).
 GameMode mode = GameMode::Competition;
+// Basic XL (a menu item of its own) is Basic's mode with its screen in extra-large times: a stone
+// on the screen instead of four. Everything else, and the databank's record, is Basic's.
+bool basicXL = false;
+int basicRows() { return basicXL ? kBasicXLRows : kBasicRows; }
+const char* modeLabel() { return mode == GameMode::Basic && basicXL ? "basic xl" : modeName(mode); }
 uint8_t coachPage = 0;          // coach: 0 timer priority, 1 rock priority
 uint8_t myPosition = 0;         // 0 lead .. 3 skip (double press of the rocker centre; kept)
 
@@ -438,7 +443,7 @@ void newGame() {
     stoneCount = 0;
     basicScroll = 0;
     refreshSchedule.reset(refreshInterval);
-    Serial.printf("game: new, %s mode\n", modeName(mode));
+    Serial.printf("game: new, %s mode\n", modeLabel());
 }
 
 // Seconds since this switch-on (gameStartUs), for the databank's stone and shot times.
@@ -467,6 +472,7 @@ struct Model {
     uint8_t activeCol = 0;  // competition and league: the column with the cursor
     TimeHistoryView history;
     int basicScroll = 0;
+    bool basicXL = false;   // basic: the extra-large screen
     Stone stones[kMaxStones];
     uint8_t stoneCount = 0;
     ShotLog shots;          // the shots on screen (deferred while a stone is timed)
@@ -534,7 +540,9 @@ void displayTask(void*) {
                 drawStartupMenu(next, kTutorialMenuItems, kTutorialMenuCount, m.menuSelection, kTutorialsHeading);
             else drawStartupMenu(next, kStartupMenuItems, kStartupMenuCount, m.menuSelection);
         } else if (m.mode == GameMode::Basic) {
-            drawBasic(next, m.stones, m.stoneCount, m.warning, m.tip, m.waiting, m.basicScroll, m.rotation);
+            if (m.basicXL)
+                drawBasicXL(next, m.stones, m.stoneCount, m.warning, m.tip, m.waiting, m.basicScroll, m.rotation);
+            else drawBasic(next, m.stones, m.stoneCount, m.warning, m.tip, m.waiting, m.basicScroll, m.rotation);
         } else if (m.mode == GameMode::Competition) {
             drawCompetition(next, m.stones, m.stoneCount, m.me, m.activeCol, m.warning, m.tip,
                             m.waiting, m.history, m.rotation);
@@ -589,7 +597,7 @@ void syncModel(board::Refresh refresh = board::Refresh::Partial) {
         }
     }
     {  // basic: never scrolled past the end (an undo can take a row away)
-        const int most = stoneCount + (timing.state() == TimingState::Started ? 1 : 0) - 4;
+        const int most = stoneCount + (timing.state() == TimingState::Started ? 1 : 0) - basicRows();
         if (basicScroll > (most > 0 ? most : 0)) basicScroll = most > 0 ? most : 0;
     }
     publish(refresh, [](Model& m) {
@@ -600,6 +608,7 @@ void syncModel(board::Refresh refresh = board::Refresh::Partial) {
         m.activeCol = activeCol;
         m.history = timeHistory;
         m.basicScroll = basicScroll;
+        m.basicXL = basicXL;
         memcpy(m.stones, stones, sizeof stones);
         m.stoneCount = stoneCount;
         if (!timing.active()) m.shots = shots;
@@ -896,13 +905,13 @@ void showOffPageAndPowerOff() {
 
 // ------------------------------------------------------------------ input actions
 // ------------------------------------------------------------------ the mode menu
-int menuIndex(GameMode mode) {
+int menuIndex(GameMode mode, bool xl) {
     int fallback = 1;
     for (int i = 0; i < kStartupMenuCount; ++i) {
-        if (kStartupMenuItems[i].action != StartupMenuAction::Mode) continue;
-        const GameMode itemMode = kStartupMenuItems[i].mode;
-        if (itemMode == mode) return i;
-        if (itemMode == GameMode::Basic) fallback = i;
+        const StartupMenuItem& item = kStartupMenuItems[i];
+        if (item.action != StartupMenuAction::Mode) continue;
+        if (item.mode == mode && item.xl == (xl && mode == GameMode::Basic)) return i;
+        if (item.mode == GameMode::Basic && !item.xl) fallback = i;
     }
     return fallback;
 }
@@ -940,7 +949,7 @@ GameMode chooseMode() {
     } menu;
     // Store the mode itself, so inserting menu items can't change the selection on wake.
     const uint8_t last = prefs.getUChar("menumode", static_cast<uint8_t>(GameMode::Basic));
-    menu.selection().select(menuIndex(static_cast<GameMode>(last)), kStartupMenuCount);
+    menu.selection().select(menuIndex(static_cast<GameMode>(last), prefs.getBool("menuxl", false)), kStartupMenuCount);
     const auto show = [&menu](board::Refresh refresh = board::Refresh::Partial) {
         publish(refresh, [&menu](Model& m) {
             m.menu = true;
@@ -1056,7 +1065,8 @@ GameMode chooseMode() {
                     menu.tutorialPage = 0;
                     page = MenuPage::Slide;
                 } else {
-                    Serial.printf("menu: %s\n", modeName(item.mode));
+                    basicXL = item.xl;
+                    Serial.printf("menu: %s\n", item.xl ? "basic xl" : modeName(item.mode));
                     return item.mode;
                 }
             } else {
@@ -1262,15 +1272,15 @@ void onRockerPress(ButtonState& s, int64_t t) {
     lastRockerPress = t;
 }
 
-// Basic: the rows a row down (+1, older stones) or up (-1), as far as there are rows (4 show).
+// Basic: the rows a row down (+1, older stones) or up (-1), as far as there are rows (4 show; XL 1).
 void scrollBasic(int dir) {
     const bool fresh = timing.state() == TimingState::Started;  // a stone under way, no time yet: a row of its own
-    const int most = stoneCount + (fresh ? 1 : 0) - 4;
+    const int most = stoneCount + (fresh ? 1 : 0) - basicRows();
     const int to = basicScroll + dir;
     if (to < 0 || to > (most > 0 ? most : 0)) { playError(); return; }
     basicScroll = to;
     sound.play(kClick, SoundKind::Click);
-    Serial.printf("basic: scrolled %d\n", basicScroll);
+    Serial.printf("%s: scrolled %d\n", modeLabel(), basicScroll);
     syncModel();
 }
 
@@ -1623,8 +1633,9 @@ void runCommand(const char* buf) {
         if (!strcmp(name, "competition")) mode = GameMode::Competition;
         else if (!strcmp(name, "league")) mode = GameMode::League;
         else if (!strcmp(name, "coach")) mode = GameMode::Coach;
-        else if (!strcmp(name, "basic")) mode = GameMode::Basic;
-        else { Serial.println("modes: basic | competition | league | coach"); return; }
+        else if (!strcmp(name, "basic") || !strcmp(name, "basicxl")) mode = GameMode::Basic;
+        else { Serial.println("modes: basic | basicxl | competition | league | coach"); return; }
+        basicXL = !strcmp(name, "basicxl");
         coachPage = 0;
         newGame();
         syncModel(board::Refresh::FastScreen);
@@ -1653,7 +1664,7 @@ void runCommand(const char* buf) {
         Serial.println("commands: t <unix seconds> | s | games | games new | game <id> | ack <id> | bank | "
                        "erase-all yes | audit | crash | crash clear | sleeptiming on|off | serialwindow on|off | "
                        "sounds [mute|on] | n (new game) | "
-                       "o (power off) | mode basic|competition|league|coach | page");
+                       "o (power off) | mode basic|basicxl|competition|league|coach | page");
     }
 }
 
@@ -1708,6 +1719,7 @@ void setup() {
     else if (board::heldAtStart(board::kPress)) mode = GameMode::Competition;
     else mode = chooseMode();
     prefs.putUChar("menumode", static_cast<uint8_t>(mode));  // selected in the menu next time
+    prefs.putBool("menuxl", basicXL);
     newGame();  // every switch-on starts a new game
 
     // A button already held at start-up (the side button used to switch on) is neither a
@@ -1726,7 +1738,7 @@ void setup() {
     syncModel(board::Refresh::FastScreen);
     auditStart(esp_timer_get_time());  // first clock audit sample
     nextAuditAt = esp_timer_get_time() + kAuditEveryUs;
-    Serial.printf("stoprock ready (%s, %s mode)\n", board::name(), modeName(mode));
+    Serial.printf("stoprock ready (%s, %s mode)\n", board::name(), modeLabel());
 }
 
 void loop() {

@@ -13,10 +13,12 @@ struct StartupMenuItem {
     const char* title;
     const char* description;
     StartupMenuAction action = StartupMenuAction::Mode;
+    bool xl = false;  // Basic XL: Basic's mode, its screen in extra-large times
 };
 
 inline constexpr StartupMenuItem kStartupMenuItems[] = {
     {GameMode::Basic, "Tutorials", "Learn the controls", StartupMenuAction::Tutorials},
+    {GameMode::Basic, "Basic XL", "Extra-large times", StartupMenuAction::Mode, true},
     {GameMode::Basic, "Basic", "Just the stopwatch"},
     {GameMode::Competition, "Competition", "Times only, by player"},
     {GameMode::League, "League", "Team times, your shots"},

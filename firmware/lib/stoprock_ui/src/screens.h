@@ -41,6 +41,14 @@ void drawOffPage(Canvas& c, int battery = -1, int gamesLeft = -1,
 // rows scrolled down, to older stones (the badge then says which show, e.g. "5-8 of 14").
 void drawBasic(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery, Tip tip = Tip::None,
                Waiting waiting = Waiting::None, int scroll = 0, ScreenRotation rotation = ScreenRotation::Deg0);
+// Basic XL: Basic for reading from further away. One stone on the screen, its B2H (black on white)
+// above its H2H (white on black), each across the full width; the badge strip below. scroll: stones
+// scrolled down, to older ones (the badge then says which shows, e.g. "3 of 14").
+void drawBasicXL(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery, Tip tip = Tip::None,
+                 Waiting waiting = Waiting::None, int scroll = 0, ScreenRotation rotation = ScreenRotation::Deg0);
+// Rows on the screen at once, each a stone: the rocker scrolls through the rest.
+constexpr int kBasicRows = 4;
+constexpr int kBasicXLRows = 1;
 
 // Three player columns, with a separate offset for older split rows, in throw order (timeline):
 // the teammate before, THEM, the teammate whose pair is under way or next (visible, from

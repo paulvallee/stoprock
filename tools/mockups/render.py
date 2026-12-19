@@ -77,9 +77,9 @@ def render_sheets(wm):
          screen.league_screen(LEAGUE_STONES, BASE + [False], LEAGUE_ME, LEAGUE_ACTIVE, low_battery=True)),
     ], DOCS / "screens.png", header=header)
 
-    sheet("The four modes and their startup shortcuts", [
-        ("Off page", "Hold the power button to wake",
-         screen.off_page(84, 11)),
+    sheet("The modes and their startup shortcuts", [
+        ("Basic XL (from the menu)", "Basic's times extra large: a stone a screen",
+         screen.basic_xl_screen(LEAGUE_STONES)),
         ("Competition (+ rocker middle)", "Times only, by player and THEM; badge for umpires",
          screen.competition_screen(LEAGUE_STONES, LEAGUE_ME, LEAGUE_ACTIVE)),
         ("League (+ rocker down)", "Teammates' and THEM's times; your own 16 rocks",
@@ -91,6 +91,18 @@ def render_sheets(wm):
         ("Basic (from the menu)", "Times only, as big as they go: 4 stones, no players",
          screen.basic_screen(LEAGUE_STONES)),
     ], DOCS / "modes.png")
+
+    half = [(LEAGUE_STONES[0][0], None, LEAGUE_STONES[0][2])] + LEAGUE_STONES[1:]
+    sheet("Basic XL: a stone a screen, each time across the full width", [
+        ("Basic, for comparison", "4 stones, 37 px digits: each time has half the width",
+         screen.basic_screen(LEAGUE_STONES)),
+        ("Basic XL", "72 px digits, about twice Basic's",
+         screen.basic_xl_screen(LEAGUE_STONES)),
+        ("B2H logged, H2H on the way", "The stopwatch is where the H2H will appear",
+         screen.basic_xl_screen(half, waiting="h2h")),
+        ("Scrolled back 2 stones", "Rocker down: a stone a press; the badge says which",
+         screen.basic_xl_screen(LEAGUE_STONES, scroll=2)),
+    ], DOCS / "basic-xl.png", cols=2)
 
     def league(shots, focus="players", active=3, scrolling=False):
         return screen.league_screen(LEAGUE_STONES, shots, LEAGUE_ME, active, focus=focus, scrolling=scrolling)

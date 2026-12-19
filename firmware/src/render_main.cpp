@@ -338,6 +338,49 @@ int main(int argc, char** argv) {
         writePbm(c, path);
     }
 
+    {  // basic XL: the same samples as basic, a stone on the screen
+        drawBasicXL(c, nullptr, 0, false, Tip::BasicIntro);
+        snprintf(path, sizeof path, "%s/basic-xl-intro.pbm", dir);
+        writePbm(c, path);
+        drawBasicXL(c, nullptr, 0, false);
+        snprintf(path, sizeof path, "%s/basic-xl-empty.pbm", dir);
+        writePbm(c, path);
+        drawBasicXL(c, nullptr, 0, false, Tip::None, Waiting::BackToHog);
+        snprintf(path, sizeof path, "%s/basic-xl-started.pbm", dir);
+        writePbm(c, path);
+        drawBasicXL(c, league, nl, false);
+        snprintf(path, sizeof path, "%s/basic-xl.pbm", dir);
+        writePbm(c, path);
+        drawBasicXL(c, league, nl, false, Tip::None, Waiting::BackToHog);
+        snprintf(path, sizeof path, "%s/basic-xl-wait-b2h.pbm", dir);
+        writePbm(c, path);
+        drawBasicXL(c, league, nl, false, Tip::None, Waiting::HogToHogOnly);
+        snprintf(path, sizeof path, "%s/basic-xl-wait-h2h-only.pbm", dir);
+        writePbm(c, path);
+        Stone half[sizeof league / sizeof league[0]];
+        for (int i = 0; i < nl; ++i) half[i] = league[i];
+        half[0].hh = -1;
+        drawBasicXL(c, half, nl, false, Tip::None, Waiting::HogToHog);
+        snprintf(path, sizeof path, "%s/basic-xl-wait-h2h.pbm", dir);
+        writePbm(c, path);
+        half[0] = Stone{352, 2000, 4};
+        drawBasicXL(c, half, nl, true, Tip::Undo);
+        snprintf(path, sizeof path, "%s/basic-xl-20.pbm", dir);
+        writePbm(c, path);
+        drawBasicXL(c, league, 2, false, Tip::PowerOff);
+        snprintf(path, sizeof path, "%s/basic-xl-few.pbm", dir);
+        writePbm(c, path);
+        drawBasicXL(c, league, nl, false, Tip::None, Waiting::None, 2);
+        snprintf(path, sizeof path, "%s/basic-xl-scroll2.pbm", dir);
+        writePbm(c, path);
+        drawBasicXL(c, league, nl, true, Tip::None, Waiting::None, 99);  // past the end: the oldest stone
+        snprintf(path, sizeof path, "%s/basic-xl-scroll-end.pbm", dir);
+        writePbm(c, path);
+        drawBasicXL(c, league, nl, false, Tip::None, Waiting::BackToHog, 2);
+        snprintf(path, sizeof path, "%s/basic-xl-scroll-timing.pbm", dir);
+        writePbm(c, path);
+    }
+
     drawOffPage(c);
     snprintf(path, sizeof path, "%s/off-page.pbm", dir);
     writePbm(c, path);

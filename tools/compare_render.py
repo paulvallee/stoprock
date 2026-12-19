@@ -120,6 +120,18 @@ def main():
     refs["basic-scroll4"] = screen.basic_screen(ls, scroll=4)
     refs["basic-scroll-end"] = screen.basic_screen(ls, low_battery=True, scroll=99)
     refs["basic-scroll-timing"] = screen.basic_screen(ls, waiting="b2h", scroll=2)
+    refs["basic-xl-intro"] = screen.basic_intro()
+    refs["basic-xl-empty"] = screen.basic_xl_screen([])
+    refs["basic-xl-started"] = screen.basic_xl_screen([], waiting="b2h")
+    refs["basic-xl"] = screen.basic_xl_screen(ls)
+    refs["basic-xl-wait-b2h"] = screen.basic_xl_screen(ls, waiting="b2h")
+    refs["basic-xl-wait-h2h-only"] = screen.basic_xl_screen(ls, waiting="h2h-only")
+    refs["basic-xl-wait-h2h"] = screen.basic_xl_screen(lhalf, waiting="h2h")
+    refs["basic-xl-20"] = screen.basic_xl_screen(slow, low_battery=True, tip="undo")
+    refs["basic-xl-few"] = screen.basic_xl_screen(ls[:2], tip="off")
+    refs["basic-xl-scroll2"] = screen.basic_xl_screen(ls, scroll=2)
+    refs["basic-xl-scroll-end"] = screen.basic_xl_screen(ls, low_battery=True, scroll=99)
+    refs["basic-xl-scroll-timing"] = screen.basic_xl_screen(ls, waiting="b2h", scroll=2)
     rows, worst = [], 0
     for name, ref in refs.items():
         fw = Image.open(src / f"{name}.pbm").convert("1")
