@@ -145,6 +145,7 @@ def main():
     refs["basic-xl-seq-timing"] = screen.basic_xl_screen(seq, waiting="b2h")
     refs["basic-xl-seq-h2h-only"] = screen.basic_xl_screen(seq, waiting="h2h-only")
     refs["basic-xl-seq-wait-h2h"] = screen.basic_xl_screen(seq, waiting="h2h")
+    refs["basic-xl-seq-wait-h2h-scroll1"] = screen.basic_xl_screen(seq, waiting="h2h", scroll=1)
     refs["basic-xl-two-h2h"] = screen.basic_xl_screen([(None, 14.02, 0), (3.52, 13.91, 0)])
     refs["basic-xl-one"] = screen.basic_xl_screen(seq[:1])
     refs["basic-xl-b2h-20"] = screen.basic_xl_screen([(20.12, None, 0), (3.52, 13.91, 0)])

@@ -378,15 +378,16 @@ void drawBasic(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery, T
 
 // Basic XL: the two newest times, whichever kind, across the full width: a B2H black on white, an H2H
 // white on black (a 2 px white line below it), newest on top. A time not taken takes no row. A stone
-// started with no time yet takes the top row: the stopwatch, on white (on black once it can only be an H2H).
+// started with no time yet takes the top row: the stopwatch, on white (on black once it can only be an
+// H2H). A stone whose B2H is in and whose H2H may still come has its H2H's stopwatch under its B2H.
 constexpr int kXLRowH = (H - TIP_H) / 2;  // 87
 
 static bool xlFresh(Waiting waiting) { return waiting == Waiting::BackToHog || waiting == Waiting::HogToHogOnly; }
 
 int basicXLRowCount(const Stone* stones, uint8_t count, Waiting waiting) {
-    int n = xlFresh(waiting) ? 1 : 0;
+    int n = 0;
     for (int i = 0; i < count; ++i) n += (stones[i].bh >= 0) + (stones[i].hh >= 0);
-    return n;
+    return n + (xlFresh(waiting) || (waiting == Waiting::HogToHog && n > 0) ? 1 : 0);
 }
 
 // Row r, newest first (a stone's H2H is newer than its B2H): its stone (-1: the one started, no time
@@ -394,6 +395,9 @@ int basicXLRowCount(const Stone* stones, uint8_t count, Waiting waiting) {
 static bool basicXLTime(const Stone* stones, uint8_t count, Waiting waiting, int r, int& stone, bool& hh) {
     if (xlFresh(waiting)) {
         if (r == 0) { stone = -1; hh = waiting == Waiting::HogToHogOnly; return true; }
+        --r;
+    } else if (waiting == Waiting::HogToHog && r >= 1) {  // the H2H's stopwatch, under the newest time
+        if (r == 1) { stone = -1; hh = true; return true; }
         --r;
     }
     for (int i = 0; i < count; ++i) {
@@ -429,8 +433,11 @@ void drawBasicXL(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery,
             const int32_t v = hh ? stones[i].hh : stones[i].bh;
             dsegNumber(c, v, 0, W, y0, y1, 0, v >= 2000 ? kFontDseg60 : kFontDseg72, true, !hh);
         }
-        if (!k) { first = i + 1; topHH = hh; }
-        last = i + 1;
+        if (!k) topHH = hh;
+        if (i >= 0) {
+            if (!first) first = i + 1;
+            last = i + 1;
+        }
     }
     char buf[16];
     const char* note = nullptr;
@@ -438,8 +445,6 @@ void drawBasicXL(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery,
         if (last != first) snprintf(buf, sizeof buf, "%d-%d of %d", first, last, count);
         else snprintf(buf, sizeof buf, "%d of %d", first, count);
         note = buf;
-    } else if (scroll == 0 && waiting == Waiting::HogToHog) {  // its B2H in, its H2H may still come
-        note = "Timing";
     }
     badgeStrip(c, "BASIC XL", lowBattery, note);
     if (holdTip(tip)) undoTip(c, kHintTop, strip, tip);

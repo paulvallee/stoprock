@@ -46,14 +46,14 @@ void drawBasic(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery, T
 // Basic XL, extra large: the two newest times, whichever kind, each across the full width, newest on
 // top: a B2H black on white, an H2H white on black; a time not taken takes no row. On a stone's first
 // click the stopwatch takes the top row and the newest time moves down; once its B2H is in, while its
-// H2H may still come, the badge says "Timing". scroll: rows scrolled down, to older ones (the badge
-// then says which stones show, e.g. "2-3 of 14").
+// H2H may still come (20s), the H2H's stopwatch is under it. scroll: rows scrolled down, to older ones
+// (the badge then says which stones show, e.g. "2-3 of 14").
 void drawBasicXL(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery, Tip tip = Tip::None,
                  Waiting waiting = Waiting::None, int scroll = 0, ScreenRotation rotation = ScreenRotation::Deg0);
 // Rows on the screen at once (Basic: a stone each; XL: a time each): the rocker scrolls through the rest.
 constexpr int kBasicRows = 4;
 constexpr int kBasicXLRows = 2;
-// Basic XL's rows to scroll through: every time taken, B2H and H2H, and a stone started with no time yet.
+// Basic XL's rows to scroll through: every time taken, B2H and H2H, and a stopwatch while a stone is timed.
 int basicXLRowCount(const Stone* stones, uint8_t count, Waiting waiting);
 
 // Three player columns, with a separate offset for older split rows, in throw order (timeline):

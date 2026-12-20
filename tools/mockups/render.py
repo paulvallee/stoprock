@@ -104,8 +104,8 @@ def render_sheets(wm):
          screen.basic_xl_screen(seq[1:])),
         ("First click of the next stone", "The stopwatch on top; the newest time moves down",
          screen.basic_xl_screen(seq, waiting="b2h")),
-        ("Scrolled back 2", "Rocker down: a time a press; the badge says which stones",
-         screen.basic_xl_screen(seq, scroll=2)),
+        ("B2H in, H2H on the way", "The H2H's stopwatch below the B2H, for up to 20s",
+         screen.basic_xl_screen(seq, waiting="h2h")),
     ], DOCS / "basic-xl.png", cols=2)
 
     def league(shots, focus="players", active=3, scrolling=False):
