@@ -398,17 +398,28 @@ int main(int argc, char** argv) {
         drawBasicXL(c, league, nl, false, Tip::None, Waiting::BackToHog, 2);
         snprintf(path, sizeof path, "%s/basic-xl-scroll-timing.pbm", dir);
         writePbm(c, path);
-        drawBasicXL(c, league, nl, false, Tip::None, Waiting::None, 3);  // skips stone 5: no B2H
+        drawBasicXL(c, league, nl, false, Tip::None, Waiting::None, 3);  // a B2H and an H2H-only stone
         snprintf(path, sizeof path, "%s/basic-xl-scroll3.pbm", dir);
         writePbm(c, path);
-        Stone more[sizeof league / sizeof league[0] + 1];
-        more[0] = Stone{-1, 1395, 2};  // the newest stone, an H2H only: in the band
-        for (int i = 0; i < nl; ++i) more[i + 1] = league[i];
-        drawBasicXL(c, more, nl + 1, false);
-        snprintf(path, sizeof path, "%s/basic-xl-h2h-newest.pbm", dir);
+        const Stone seq[] = {{347, -1, 0}, {352, 1391, 0}, {344, -1, 0}, {339, -1, 0}};  // B2H, B2H, B2H, H2H, B2H
+        drawBasicXL(c, seq, 4, false);
+        snprintf(path, sizeof path, "%s/basic-xl-seq.pbm", dir);
         writePbm(c, path);
-        more[0] = Stone{2012, -1, 2};  // a B2H of 20.00s or more: the narrower font
-        drawBasicXL(c, more, nl + 1, false);
+        drawBasicXL(c, seq + 2, 2, false);  // B2H times only: no black box
+        snprintf(path, sizeof path, "%s/basic-xl-b2h-only.pbm", dir);
+        writePbm(c, path);
+        drawBasicXL(c, seq, 4, false, Tip::None, Waiting::BackToHog);
+        snprintf(path, sizeof path, "%s/basic-xl-seq-timing.pbm", dir);
+        writePbm(c, path);
+        const Stone twoHH[] = {{-1, 1402, 0}, {352, 1391, 0}};  // two H2H times together: a white line between
+        drawBasicXL(c, twoHH, 2, false);
+        snprintf(path, sizeof path, "%s/basic-xl-two-h2h.pbm", dir);
+        writePbm(c, path);
+        drawBasicXL(c, seq, 1, false);  // one time: the bottom row empty
+        snprintf(path, sizeof path, "%s/basic-xl-one.pbm", dir);
+        writePbm(c, path);
+        const Stone slowB2H[] = {{2012, -1, 0}, {352, 1391, 0}};  // a B2H of 20.00s or more: the narrower font
+        drawBasicXL(c, slowB2H, 2, false);
         snprintf(path, sizeof path, "%s/basic-xl-b2h-20.pbm", dir);
         writePbm(c, path);
     }

@@ -139,8 +139,13 @@ def main():
     refs["basic-xl-scroll-end"] = screen.basic_xl_screen(ls, low_battery=True, scroll=99)
     refs["basic-xl-scroll-timing"] = screen.basic_xl_screen(ls, waiting="b2h", scroll=2)
     refs["basic-xl-scroll3"] = screen.basic_xl_screen(ls, scroll=3)
-    refs["basic-xl-h2h-newest"] = screen.basic_xl_screen([(None, 13.95, 2)] + list(ls))
-    refs["basic-xl-b2h-20"] = screen.basic_xl_screen([(20.12, None, 2)] + list(ls))
+    seq = [(3.47, None, 0), (3.52, 13.91, 0), (3.44, None, 0), (3.39, None, 0)]
+    refs["basic-xl-seq"] = screen.basic_xl_screen(seq)
+    refs["basic-xl-b2h-only"] = screen.basic_xl_screen(seq[2:])
+    refs["basic-xl-seq-timing"] = screen.basic_xl_screen(seq, waiting="b2h")
+    refs["basic-xl-two-h2h"] = screen.basic_xl_screen([(None, 14.02, 0), (3.52, 13.91, 0)])
+    refs["basic-xl-one"] = screen.basic_xl_screen(seq[:1])
+    refs["basic-xl-b2h-20"] = screen.basic_xl_screen([(20.12, None, 0), (3.52, 13.91, 0)])
     rows, worst = [], 0
     for name, ref in refs.items():
         fw = Image.open(src / f"{name}.pbm").convert("1")

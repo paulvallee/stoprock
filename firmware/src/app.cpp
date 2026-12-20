@@ -162,7 +162,7 @@ bool isTimingButton(uint8_t b) { return b == board::kTop || b == board::kSide; }
 // nothing = competition, down = league, up = coach (docs/SPEC.md section 2).
 GameMode mode = GameMode::Competition;
 // Basic XL (a menu item of its own) is Basic's mode with its screen in extra-large times: the two newest
-// B2H times instead of four stones. Everything else, and the databank's record, is Basic's.
+// times, whichever kind, instead of four stones. Everything else, and the databank's record, is Basic's.
 bool basicXL = false;
 int basicRows() { return basicXL ? kBasicXLRows : kBasicRows; }
 const char* modeLabel() { return mode == GameMode::Basic && basicXL ? "basic xl" : modeName(mode); }
@@ -251,9 +251,9 @@ Waiting waitingFor() {
 }
 
 // Basic: how far the rows scroll down (to older stones): the rows less those on the screen. Basic's
-// rows are the stones, and one under way with no time yet; XL's the B2H times (and one being timed).
+// rows are the stones, and one under way with no time yet; XL's every time taken, B2H and H2H.
 int basicScrollMost() {
-    const int rows = basicXL ? basicXLRowCount(stones, stoneCount, waitingFor())
+    const int rows = basicXL ? basicXLRowCount(stones, stoneCount)
                              : stoneCount + (timing.state() == TimingState::Started ? 1 : 0);
     return rows > basicRows() ? rows - basicRows() : 0;
 }
@@ -1293,7 +1293,7 @@ void onRockerPress(ButtonState& s, int64_t t) {
     lastRockerPress = t;
 }
 
-// Basic: the rows a row down (+1, older) or up (-1), as far as there are rows (4 stones show; XL 2 B2H).
+// Basic: the rows a row down (+1, older) or up (-1), as far as there are rows (4 stones show; XL 2 times).
 void scrollBasic(int dir) {
     const int to = basicScroll + dir;
     if (to < 0 || to > basicScrollMost()) { playError(); return; }

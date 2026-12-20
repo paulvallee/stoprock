@@ -376,26 +376,23 @@ void drawBasic(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery, T
     if (holdTip(tip)) undoTip(c, kHintTop, strip, tip);
 }
 
-// Basic XL: the two newest B2H times across the full width, black on white, newest on top, an H2H
-// small in a white-on-black band between them. Rows: a stone being timed for its B2H (the stopwatch),
-// then the stones with a B2H, newest first.
-constexpr int kXLRowH = 77, kXLBandH = (H - TIP_H) - 2 * kXLRowH;  // 72 px digits; the band, 20
+// Basic XL: the two newest times, whichever kind, across the full width: a B2H black on white, an H2H
+// white on black (a 2 px white line below it), newest on top. A time not taken takes no row.
+constexpr int kXLRowH = (H - TIP_H) / 2;  // 87
 
-int basicXLRowCount(const Stone* stones, uint8_t count, Waiting waiting) {
-    int n = waiting == Waiting::BackToHog ? 1 : 0;
-    for (int i = 0; i < count; ++i) n += stones[i].bh >= 0;
+int basicXLRowCount(const Stone* stones, uint8_t count) {
+    int n = 0;
+    for (int i = 0; i < count; ++i) n += (stones[i].bh >= 0) + (stones[i].hh >= 0);
     return n;
 }
 
-// The stone in row r: -1 the one being timed for its B2H, -2 none.
-static int basicXLStone(const Stone* stones, uint8_t count, Waiting waiting, int r) {
-    if (waiting == Waiting::BackToHog) {
-        if (r == 0) return -1;
-        --r;
+// Time r, newest first (a stone's H2H is newer than its B2H): its stone, and whether it is the H2H.
+static bool basicXLTime(const Stone* stones, uint8_t count, int r, int& stone, bool& hh) {
+    for (int i = 0; i < count; ++i) {
+        if (stones[i].hh >= 0 && r-- == 0) { stone = i; hh = true; return true; }
+        if (stones[i].bh >= 0 && r-- == 0) { stone = i; hh = false; return true; }
     }
-    for (int i = 0; i < count; ++i)
-        if (stones[i].bh >= 0 && r-- == 0) return i;
-    return -2;
+    return false;
 }
 
 void drawBasicXL(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery, Tip tip, Waiting waiting,
@@ -405,49 +402,34 @@ void drawBasicXL(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery,
         c.blit(*kBasicIntros[rotationIndex(rotation)], 0, 0);
         return;
     }
-    const int strip = H - TIP_H, band0 = kXLRowH, band1 = kXLRowH + kXLBandH;
-    c.fillRect(0, band0, W - 1, band1 - 1);
-    const int rows = basicXLRowCount(stones, count, waiting);
+    const int strip = H - TIP_H;
+    const int rows = basicXLRowCount(stones, count);
     if (scroll > rows - kBasicXLRows) scroll = rows - kBasicXLRows;
     if (scroll < 0) scroll = 0;
     int first = 0, last = 0;  // the stone numbers shown, counting from the newest, 1
-    for (int k = 0; k < kBasicXLRows && scroll + k < rows; ++k) {
-        const int i = basicXLStone(stones, count, waiting, scroll + k), y0 = k * band1;
-        if (i >= 0) {
-            dsegNumber(c, stones[i].bh, 0, W, y0, y0 + kXLRowH, 0, stones[i].bh >= 2000 ? kFontDseg60 : kFontDseg72, true);
-            if (!first) first = i + 1;
-            last = i + 1;
-        } else if (i == -1) {
-            c.blit(kStopwatchXL.bm, W / 2 - kStopwatchXL.cx, y0 + kXLRowH / 2 - kStopwatchXL.cy, true);
-        }
+    bool topHH = false;
+    for (int k = 0; k < kBasicXLRows; ++k) {
+        int i;
+        bool hh;
+        if (!basicXLTime(stones, count, scroll + k, i, hh)) break;
+        const int y0 = k * kXLRowH;
+        const int32_t v = hh ? stones[i].hh : stones[i].bh;
+        if (hh) c.fillRect(0, y0, W - 1, y0 + kXLRowH - 3);
+        else if (k && !topHH) c.fillRect(0, y0, W - 1, y0);  // two B2H times: a line between them, as in Basic
+        dsegNumber(c, v, 0, W, y0, y0 + kXLRowH - (hh ? 2 : 0), 0, v >= 2000 ? kFontDseg60 : kFontDseg72, true, !hh);
+        if (!k) { first = i + 1; topHH = hh; }
+        last = i + 1;
     }
-    // The band: the top row's H2H; unscrolled, the newest stone's, which may have no B2H.
-    int32_t hh = -1;
-    bool watch = false;
-    const int top = rows > 0 ? basicXLStone(stones, count, waiting, scroll) : -2;
-    if (top >= 0) {
-        hh = stones[top].hh;
-        watch = top == 0 && waiting == Waiting::HogToHog;
-    }
-    if (scroll == 0) {
-        if (waiting == Waiting::HogToHogOnly) {  // a stone under way that can only be an H2H
-            hh = -1;
-            watch = true;
-        } else if (waiting != Waiting::BackToHog && count > 0 && stones[0].bh < 0) {
-            hh = stones[0].hh;
-            watch = false;
-        }
-    }
-    if (hh >= 0)
-        dsegNumber(c, hh, 0, W, band0, band1, 0, kFontDseg16, true, false);
-    else if (watch)
-        c.blit(kStopwatchSmall.bm, W / 2 - kStopwatchSmall.cx, (band0 + band1) / 2 + 2 - kStopwatchSmall.cy, false);
     char buf[16];
+    const char* note = nullptr;
     if (scroll > 0 && first) {
         if (last != first) snprintf(buf, sizeof buf, "%d-%d of %d", first, last, count);
         else snprintf(buf, sizeof buf, "%d of %d", first, count);
+        note = buf;
+    } else if (waiting != Waiting::None) {
+        note = "Timing";
     }
-    badgeStrip(c, "BASIC XL", lowBattery, scroll > 0 && first ? buf : nullptr);
+    badgeStrip(c, "BASIC XL", lowBattery, note);
     if (holdTip(tip)) undoTip(c, kHintTop, strip, tip);
 }
 

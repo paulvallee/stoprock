@@ -78,7 +78,7 @@ def render_sheets(wm):
     ], DOCS / "screens.png", header=header)
 
     sheet("The modes and their startup shortcuts", [
-        ("Basic XL (from the menu)", "The two newest B2H times, extra large",
+        ("Basic XL (from the menu)", "The two newest times, extra large",
          screen.basic_xl_screen(LEAGUE_STONES)),
         ("Competition (+ rocker middle)", "Times only, by player and THEM; badge for umpires",
          screen.competition_screen(LEAGUE_STONES, LEAGUE_ME, LEAGUE_ACTIVE)),
@@ -92,20 +92,20 @@ def render_sheets(wm):
          screen.basic_screen(LEAGUE_STONES)),
     ], DOCS / "modes.png")
 
-    half = [(LEAGUE_STONES[0][0], None, LEAGUE_STONES[0][2])] + LEAGUE_STONES[1:]
-    sheet("Basic XL: the two newest B2H times, each across the full width", [
+    seq = [(3.47, None, 0), (3.52, 13.91, 0), (3.44, None, 0), (3.39, None, 0)]  # B2H, B2H, B2H, H2H, B2H
+    sheet("Basic XL: the two newest times, each across the full width", [
         ("Basic, for comparison", "4 stones, 37 px digits: each time has half the width",
          screen.basic_screen(LEAGUE_STONES)),
-        ("Basic XL", "72 px digits; the newest stone's H2H small between",
-         screen.basic_xl_screen(LEAGUE_STONES)),
-        ("Timing a B2H", "The stopwatch is where it will appear; the last one moves down",
-         screen.basic_xl_screen(LEAGUE_STONES, waiting="b2h")),
-        ("B2H logged, H2H on the way", "A small stopwatch in the band while the H2H is timed",
-         screen.basic_xl_screen(half, waiting="h2h")),
-        ("Scrolled back 3", "Rocker down: a B2H a press; stone 5 has none, so it's skipped",
-         screen.basic_xl_screen(LEAGUE_STONES, scroll=3)),
-        ("The newest stone: an H2H only", "No B2H, so the B2H times stay; its H2H shows in the band",
-         screen.basic_xl_screen([(None, 13.95, 2)] + LEAGUE_STONES)),
+        ("Basic XL: B2H, B2H, B2H, H2H, B2H", "The newest B2H on top, the H2H before it below",
+         screen.basic_xl_screen(seq)),
+        ("Only B2H times", "No H2H taken: no black box, the last two B2H",
+         screen.basic_xl_screen(seq[2:])),
+        ("A B2H, then its H2H", "The H2H on top, its B2H below",
+         screen.basic_xl_screen(seq[1:])),
+        ("Timing the next stone", "The times stay; the badge says Timing",
+         screen.basic_xl_screen(seq, waiting="b2h")),
+        ("Scrolled back 2", "Rocker down: a time a press; the badge says which stones",
+         screen.basic_xl_screen(seq, scroll=2)),
     ], DOCS / "basic-xl.png", cols=2)
 
     def league(shots, focus="players", active=3, scrolling=False):

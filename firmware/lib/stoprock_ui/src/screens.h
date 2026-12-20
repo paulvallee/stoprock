@@ -43,17 +43,17 @@ void drawOffPage(Canvas& c, int battery = -1, int gamesLeft = -1,
 // rows scrolled down, to older stones (the badge then says which show, e.g. "5-8 of 14").
 void drawBasic(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery, Tip tip = Tip::None,
                Waiting waiting = Waiting::None, int scroll = 0, ScreenRotation rotation = ScreenRotation::Deg0);
-// Basic XL, for a sweeper who judges B2H: the two newest B2H times, each across the full width, black on
-// white, newest on top; between them a thin white-on-black band with an H2H, small (a stopwatch while
-// one is timed): that of the stone in the top row, or unscrolled of the newest stone. scroll: B2H rows
-// scrolled down, to older ones; stones with no B2H are skipped (the badge says which show, "4-6 of 14").
+// Basic XL, extra large: the two newest times, whichever kind, each across the full width, newest on
+// top: a B2H black on white, an H2H white on black; a time not taken takes no row. While a stone is
+// timed the times stay and the badge says "Timing". scroll: times scrolled down, to older ones (the
+// badge then says which stones show, e.g. "2-3 of 14").
 void drawBasicXL(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery, Tip tip = Tip::None,
                  Waiting waiting = Waiting::None, int scroll = 0, ScreenRotation rotation = ScreenRotation::Deg0);
-// Rows on the screen at once (Basic: a stone each; XL: a B2H each): the rocker scrolls through the rest.
+// Rows on the screen at once (Basic: a stone each; XL: a time each): the rocker scrolls through the rest.
 constexpr int kBasicRows = 4;
 constexpr int kBasicXLRows = 2;
-// Basic XL's rows to scroll through: the stones with a B2H, and one being timed with no time yet.
-int basicXLRowCount(const Stone* stones, uint8_t count, Waiting waiting);
+// Basic XL's rows to scroll through: every time taken, B2H and H2H.
+int basicXLRowCount(const Stone* stones, uint8_t count);
 
 // Three player columns, with a separate offset for older split rows, in throw order (timeline):
 // the teammate before, THEM, the teammate whose pair is under way or next (visible, from
