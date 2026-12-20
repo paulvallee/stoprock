@@ -729,15 +729,20 @@ def basic_screen(stones, low_battery=False, tip=False, waiting=None, scroll=0):
 # (Basic's half), so the digits can be about twice Basic's. The rocker scrolls a stone a press.
 # Basic XL: extra large, for those who need large digits to see. The two newest times, whichever kind,
 # each across the full width: a B2H black on white, an H2H white on black, newest on top. No empty boxes:
-# a time not taken takes no row. The rocker scrolls a time a press.
+# a time not taken takes no row. On a stone's first click the stopwatch (ring radius STOPWATCH_XL) takes
+# the top row. The rocker scrolls a row a press.
 BASIC_XL_ROW_H = (H - TIP_H) // 2  # 87
 BASIC_XL_ROWS = 2  # times on the screen
+STOPWATCH_XL = 20  # ring radius: a stone started, no time yet
 
 
-def basic_xl_rows(stones):
-    """The times to scroll through, newest first: (time, is H2H, stone number counting from the
-    newest, 1). A stone's H2H comes after its B2H, so it is the newer of the two."""
+def basic_xl_rows(stones, waiting=None):
+    """The rows to scroll through, newest first: (time, is H2H, stone number counting from the newest,
+    1). A stone's H2H comes after its B2H, so it is the newer of the two. A stone started with no time
+    yet comes first, its time None (the stopwatch: on white, on black once it can only be an H2H)."""
     rows = []
+    if waiting in ("b2h", "h2h-only"):
+        rows.append((None, waiting == "h2h-only", None))
     for i, st in enumerate(stones):
         for hh in (True, False):
             v = st[1] if hh else st[0]
@@ -747,30 +752,34 @@ def basic_xl_rows(stones):
 
 
 def basic_xl_screen(stones, low_battery=False, tip=False, waiting=None, scroll=0):
-    """stones: (b2h, h2h, ...) newest first; scroll: times scrolled down (to older ones). While a stone
-    is timed the times stay and the badge's second line says "Timing" (scrolled, it says which show)."""
+    """stones: (b2h, h2h, ...) newest first; scroll: rows scrolled down (to older ones). On a stone's
+    first click the stopwatch takes the top row and the newest time moves down; once its B2H is in,
+    the B2H is on top and, while its H2H may still come, the badge's second line says "Timing"."""
     f = fonts()
     img = Image.new("1", (W, H), 1)
     d = ImageDraw.Draw(img)
     d.fontmode = "1"
     strip = H - TIP_H
-    rows = basic_xl_rows(stones)
+    rows = basic_xl_rows(stones, waiting)
     scroll = max(0, min(scroll, len(rows) - BASIC_XL_ROWS))
     shown = rows[scroll:scroll + BASIC_XL_ROWS]
     for k, (v, hh, _) in enumerate(shown):
         y0 = k * BASIC_XL_ROW_H
+        y1 = y0 + BASIC_XL_ROW_H - (2 if hh else 0)
         if hh:  # white on black, a 2 px white line below: off the next row's black and the strip's
-            d.rectangle([0, y0, W - 1, y0 + BASIC_XL_ROW_H - 3], fill=0)
-        elif k and not shown[0][1]:  # two B2H times: a line between them, as in Basic
+            d.rectangle([0, y0, W - 1, y1 - 1], fill=0)
+        elif k and not shown[0][1]:  # two rows on white: a line between them, as in Basic
             d.line([(0, y0), (W - 1, y0)], fill=0)
-        font = f["xl_long"] if v >= 20 else f["xl"]
-        dseg_number(d, v, font, 0, W, y0, y0 + BASIC_XL_ROW_H - (2 if hh else 0), margin=0, align="center",
-                    fill=1 if hh else 0)
+        if v is None:
+            stopwatch(d, W // 2, y0 + (y1 - y0) // 2, STOPWATCH_XL, 1 if hh else 0)
+        else:
+            font = f["xl_long"] if v >= 20 else f["xl"]
+            dseg_number(d, v, font, 0, W, y0, y1, margin=0, align="center", fill=1 if hh else 0)
     note = None
     if scroll > 0:  # which stones show, counting from the newest
         a, b = shown[0][2], shown[-1][2]
         note = f"{a}-{b} of {len(stones)}" if b != a else f"{a} of {len(stones)}"
-    elif waiting:
+    elif waiting == "h2h":
         note = "Timing"
     badge_strip(img, d, f, "BASIC XL", low_battery, note)
     if tip in HOLD_TIPS:

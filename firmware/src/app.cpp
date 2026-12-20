@@ -251,9 +251,9 @@ Waiting waitingFor() {
 }
 
 // Basic: how far the rows scroll down (to older stones): the rows less those on the screen. Basic's
-// rows are the stones, and one under way with no time yet; XL's every time taken, B2H and H2H.
+// rows are the stones, and one under way with no time yet; XL's every time taken, B2H and H2H (and a stone started).
 int basicScrollMost() {
-    const int rows = basicXL ? basicXLRowCount(stones, stoneCount)
+    const int rows = basicXL ? basicXLRowCount(stones, stoneCount, waitingFor())
                              : stoneCount + (timing.state() == TimingState::Started ? 1 : 0);
     return rows > basicRows() ? rows - basicRows() : 0;
 }

@@ -411,6 +411,12 @@ int main(int argc, char** argv) {
         drawBasicXL(c, seq, 4, false, Tip::None, Waiting::BackToHog);
         snprintf(path, sizeof path, "%s/basic-xl-seq-timing.pbm", dir);
         writePbm(c, path);
+        drawBasicXL(c, seq, 4, false, Tip::None, Waiting::HogToHogOnly);  // the stopwatch on black
+        snprintf(path, sizeof path, "%s/basic-xl-seq-h2h-only.pbm", dir);
+        writePbm(c, path);
+        drawBasicXL(c, seq, 4, false, Tip::None, Waiting::HogToHog);  // its B2H in: the badge says Timing
+        snprintf(path, sizeof path, "%s/basic-xl-seq-wait-h2h.pbm", dir);
+        writePbm(c, path);
         const Stone twoHH[] = {{-1, 1402, 0}, {352, 1391, 0}};  // two H2H times together: a white line between
         drawBasicXL(c, twoHH, 2, false);
         snprintf(path, sizeof path, "%s/basic-xl-two-h2h.pbm", dir);

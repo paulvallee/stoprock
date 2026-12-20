@@ -377,17 +377,25 @@ void drawBasic(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery, T
 }
 
 // Basic XL: the two newest times, whichever kind, across the full width: a B2H black on white, an H2H
-// white on black (a 2 px white line below it), newest on top. A time not taken takes no row.
+// white on black (a 2 px white line below it), newest on top. A time not taken takes no row. A stone
+// started with no time yet takes the top row: the stopwatch, on white (on black once it can only be an H2H).
 constexpr int kXLRowH = (H - TIP_H) / 2;  // 87
 
-int basicXLRowCount(const Stone* stones, uint8_t count) {
-    int n = 0;
+static bool xlFresh(Waiting waiting) { return waiting == Waiting::BackToHog || waiting == Waiting::HogToHogOnly; }
+
+int basicXLRowCount(const Stone* stones, uint8_t count, Waiting waiting) {
+    int n = xlFresh(waiting) ? 1 : 0;
     for (int i = 0; i < count; ++i) n += (stones[i].bh >= 0) + (stones[i].hh >= 0);
     return n;
 }
 
-// Time r, newest first (a stone's H2H is newer than its B2H): its stone, and whether it is the H2H.
-static bool basicXLTime(const Stone* stones, uint8_t count, int r, int& stone, bool& hh) {
+// Row r, newest first (a stone's H2H is newer than its B2H): its stone (-1: the one started, no time
+// yet), and whether it is an H2H.
+static bool basicXLTime(const Stone* stones, uint8_t count, Waiting waiting, int r, int& stone, bool& hh) {
+    if (xlFresh(waiting)) {
+        if (r == 0) { stone = -1; hh = waiting == Waiting::HogToHogOnly; return true; }
+        --r;
+    }
     for (int i = 0; i < count; ++i) {
         if (stones[i].hh >= 0 && r-- == 0) { stone = i; hh = true; return true; }
         if (stones[i].bh >= 0 && r-- == 0) { stone = i; hh = false; return true; }
@@ -403,7 +411,7 @@ void drawBasicXL(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery,
         return;
     }
     const int strip = H - TIP_H;
-    const int rows = basicXLRowCount(stones, count);
+    const int rows = basicXLRowCount(stones, count, waiting);
     if (scroll > rows - kBasicXLRows) scroll = rows - kBasicXLRows;
     if (scroll < 0) scroll = 0;
     int first = 0, last = 0;  // the stone numbers shown, counting from the newest, 1
@@ -411,22 +419,26 @@ void drawBasicXL(Canvas& c, const Stone* stones, uint8_t count, bool lowBattery,
     for (int k = 0; k < kBasicXLRows; ++k) {
         int i;
         bool hh;
-        if (!basicXLTime(stones, count, scroll + k, i, hh)) break;
-        const int y0 = k * kXLRowH;
-        const int32_t v = hh ? stones[i].hh : stones[i].bh;
-        if (hh) c.fillRect(0, y0, W - 1, y0 + kXLRowH - 3);
-        else if (k && !topHH) c.fillRect(0, y0, W - 1, y0);  // two B2H times: a line between them, as in Basic
-        dsegNumber(c, v, 0, W, y0, y0 + kXLRowH - (hh ? 2 : 0), 0, v >= 2000 ? kFontDseg60 : kFontDseg72, true, !hh);
+        if (!basicXLTime(stones, count, waiting, scroll + k, i, hh)) break;
+        const int y0 = k * kXLRowH, y1 = y0 + kXLRowH - (hh ? 2 : 0);
+        if (hh) c.fillRect(0, y0, W - 1, y1 - 1);
+        else if (k && !topHH) c.fillRect(0, y0, W - 1, y0);  // two rows on white: a line between, as in Basic
+        if (i < 0) {
+            c.blit(kStopwatchXL.bm, W / 2 - kStopwatchXL.cx, y0 + (y1 - y0) / 2 - kStopwatchXL.cy, !hh);
+        } else {
+            const int32_t v = hh ? stones[i].hh : stones[i].bh;
+            dsegNumber(c, v, 0, W, y0, y1, 0, v >= 2000 ? kFontDseg60 : kFontDseg72, true, !hh);
+        }
         if (!k) { first = i + 1; topHH = hh; }
         last = i + 1;
     }
     char buf[16];
     const char* note = nullptr;
-    if (scroll > 0 && first) {
+    if (scroll > 0 && first > 0) {
         if (last != first) snprintf(buf, sizeof buf, "%d-%d of %d", first, last, count);
         else snprintf(buf, sizeof buf, "%d of %d", first, count);
         note = buf;
-    } else if (waiting != Waiting::None) {
+    } else if (scroll == 0 && waiting == Waiting::HogToHog) {  // its B2H in, its H2H may still come
         note = "Timing";
     }
     badgeStrip(c, "BASIC XL", lowBattery, note);

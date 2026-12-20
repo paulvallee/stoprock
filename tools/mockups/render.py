@@ -102,7 +102,7 @@ def render_sheets(wm):
          screen.basic_xl_screen(seq[2:])),
         ("A B2H, then its H2H", "The H2H on top, its B2H below",
          screen.basic_xl_screen(seq[1:])),
-        ("Timing the next stone", "The times stay; the badge says Timing",
+        ("First click of the next stone", "The stopwatch on top; the newest time moves down",
          screen.basic_xl_screen(seq, waiting="b2h")),
         ("Scrolled back 2", "Rocker down: a time a press; the badge says which stones",
          screen.basic_xl_screen(seq, scroll=2)),
